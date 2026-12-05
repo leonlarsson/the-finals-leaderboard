@@ -5,7 +5,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { CommandPalette } from "@/components/CommandPalette";
 import CommunityProgress from "@/components/CommunityProgress";
 import { GitHubIcon, XTwitterIcon } from "@/components/icons";
@@ -79,25 +79,28 @@ const NavItems = () => (
   </>
 );
 
-/** Scrollable nav row for small screens. Edges fade only while there's more to scroll to. */
+const NAV_FADE_PX = 48;
+
+/** Scrollable nav row for small screens. Each edge fades in as you scroll away from it. */
 const MobileNav = () => {
   const ref = useRef<HTMLElement>(null);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const [fade, setFade] = useState({ start: false, end: false });
 
+  // The fade grows with the distance to each edge, so it never pops in all at once
   const updateFade = () => {
     const el = ref.current;
     if (!el) return;
 
-    setFade({
-      start: el.scrollLeft > 4,
-      end: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-    });
+    const toEnd = el.scrollWidth - el.clientWidth - el.scrollLeft;
+    const clamp = (px: number) => Math.min(Math.max(px, 0), NAV_FADE_PX);
+
+    el.style.setProperty("--fade-start", `${clamp(el.scrollLeft)}px`);
+    el.style.setProperty("--fade-end", `${clamp(toEnd)}px`);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
 
@@ -116,15 +119,7 @@ const MobileNav = () => {
     <nav
       ref={ref}
       onScroll={updateFade}
-      className={cn(
-        "flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 [scrollbar-width:none] sm:justify-start sm:px-5 lg:hidden [&::-webkit-scrollbar]:hidden",
-        fade.start && fade.end
-          ? "[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
-          : fade.end
-            ? "[mask-image:linear-gradient(to_right,black_88%,transparent)]"
-            : fade.start &&
-              "[mask-image:linear-gradient(to_right,transparent,black_12%)]",
-      )}
+      className="flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 [mask-image:linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%_-_var(--fade-end,0px)),transparent)] [scrollbar-width:none] sm:justify-start sm:px-5 lg:hidden [&::-webkit-scrollbar]:hidden"
     >
       <NavItems />
     </nav>

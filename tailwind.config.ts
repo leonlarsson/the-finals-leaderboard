@@ -1,7 +1,12 @@
 import { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   darkMode: ["class"],
+  // Touch screens keep :hover on the last tapped element, so hover styles stuck after scrolling
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     container: {
@@ -94,7 +99,13 @@ const config: Config = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // For hover styles written as arbitrary variants, which hoverOnlyWhenSupported does not cover
+    plugin(({ addVariant }) => {
+      addVariant("mouse", "@media (hover: hover) and (pointer: fine)");
+    }),
+  ],
 };
 
 export default config;

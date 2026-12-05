@@ -284,7 +284,7 @@ function RouteComponent() {
               {leaderboardResults.map((lb) => (
                 <div
                   key={lb.id}
-                  className="group relative flex items-center gap-3 border bg-card py-3 pl-4 pr-3 transition-[border-color,box-shadow] has-[a:hover]:border-brand-red has-[a:hover]:shadow-[inset_4px_0_0_#d31f3c]"
+                  className="group relative flex items-center gap-3 border bg-card py-3 pl-4 pr-3 transition-[border-color,box-shadow] mouse:has-[a:hover]:border-brand-red mouse:has-[a:hover]:shadow-[inset_4px_0_0_#d31f3c]"
                 >
                   <Link
                     to="/"
@@ -300,7 +300,7 @@ function RouteComponent() {
                       {getSeasonGroup(lb.id)}
                     </span>
 
-                    <span className="tf-title truncate text-lg transition-colors group-has-[a:hover]:text-brand-red">
+                    <span className="tf-title truncate text-lg transition-colors mouse:group-has-[a:hover]:text-brand-red">
                       {shortLeaderboardName(lb)}
                     </span>
                   </Link>
