@@ -1733,6 +1733,15 @@ const webIdToApiIdMap: Record<string, string> = Object.fromEntries(
 export const webIdToApiId = (webId: string): string =>
   webIdToApiIdMap[webId] ?? webId;
 
+/** Splits "Season 9 Sponsor" into its season and the board's own title. */
+export const splitLeaderboardName = (name: string) => {
+  const match = name.match(/^(Season \d+)(?:\s+-)?\s+(.+)$/);
+
+  return match
+    ? { season: match[1], title: match[2] }
+    : { season: undefined, title: name };
+};
+
 export const getSeasonGroup = (id: string): string => {
   if (id.startsWith("season12")) return "Season 12";
   if (id.startsWith("season11")) return "Season 11";

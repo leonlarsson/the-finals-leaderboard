@@ -22,6 +22,7 @@ import {
   LeaderboardId,
   leaderboards,
   seasonOrder,
+  splitLeaderboardName,
 } from "@/utils/leaderboards";
 
 // Searchable replacement for a plain <Select> of leaderboards.
@@ -72,6 +73,17 @@ export const LeaderboardCombobox: FC<{
       ? `Season ${defaultSeason} Leaderboards`
       : "Older Leaderboards";
 
+  const isCurrentGroup = currentLeaderboard.group === group;
+
+  // Phones show two pickers side by side, so name the season and let the page headline name the board
+  const shortTriggerLabel =
+    group === "select1"
+      ? `Season ${defaultSeason}`
+      : isCurrentGroup
+        ? (splitLeaderboardName(currentLeaderboard.name).season ??
+          currentLeaderboard.name.replace(/^Community /, ""))
+        : "Older";
+
   // `keyPrefix` keeps values unique when the same leaderboard is rendered
   // twice (once under "Favorites", once under its season group), since cmdk
   // uses `value` to track the highlighted/selected item.
@@ -115,8 +127,8 @@ export const LeaderboardCombobox: FC<{
       role="combobox"
       aria-expanded={open}
       className={cn(
-        "h-10 w-max select-none justify-between gap-2 max-sm:h-11 max-sm:w-full",
-        currentLeaderboard.group === group
+        "h-10 w-max min-w-0 select-none justify-between gap-2 max-sm:h-11 max-sm:w-full max-sm:px-3 max-sm:only:col-span-2",
+        isCurrentGroup
           ? onBand
             ? "border-white bg-white text-brand-red hover:bg-white/90"
             : "border-foreground"
@@ -125,11 +137,11 @@ export const LeaderboardCombobox: FC<{
             : "text-muted-foreground",
       )}
     >
-      {currentLeaderboard.group === group ? (
-        <span>{currentLeaderboard.name}</span>
-      ) : (
-        triggerLabel
-      )}
+      <span className="truncate max-sm:hidden">
+        {isCurrentGroup ? currentLeaderboard.name : triggerLabel}
+      </span>
+
+      <span className="truncate sm:hidden">{shortTriggerLabel}</span>
 
       <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50" />
     </Button>

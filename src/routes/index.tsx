@@ -45,6 +45,7 @@ import {
   LeaderboardId,
   leaderboardIdsToPrefetch,
   leaderboards,
+  splitLeaderboardName,
 } from "@/utils/leaderboards";
 import { HOUR, MINUTE } from "@/utils/time";
 
@@ -344,7 +345,7 @@ function RouteComponent() {
               {splitLeaderboardName(leaderboard.name).title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               {/* Leaderboards in groups tabGroup1, tabGroup2 */}
               {Object.values(leaderboards).filter(
                 (x) =>
@@ -354,7 +355,7 @@ function RouteComponent() {
                   (x.group === "tabGroup1" || x.group === "tabGroup2"),
               ).length > 0 && (
                 <Tabs
-                  className="flex select-none flex-wrap gap-2"
+                  className="col-span-2 flex select-none flex-wrap gap-2"
                   value={lbParam}
                   onValueChange={(e) =>
                     navigate({
@@ -395,7 +396,7 @@ function RouteComponent() {
               {/* LEADERBOARD PLATFORM */}
               {leaderboard.features.includes("platformSelection") && (
                 <Tabs
-                  className="select-none"
+                  className="col-span-2 select-none"
                   defaultValue={platformParam}
                   onValueChange={(newPlatform) => {
                     navigate({
@@ -552,14 +553,6 @@ function RouteComponent() {
 }
 
 // "Season 11 Team Deathmatch" becomes a small season label over a large mode name
-const splitLeaderboardName = (name: string) => {
-  const match = name.match(/^(Season \d+)(?:\s+-)?\s+(.+)$/);
-
-  return match
-    ? { season: match[1], title: match[2] }
-    : { season: undefined, title: name };
-};
-
 const FavoritesList = ({
   favorites,
   clubFavorites,

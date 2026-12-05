@@ -331,7 +331,7 @@ function RouteComponent() {
           <div className="flex flex-col gap-3">
             <h2 className="tf-title text-xl">Member leaderboards</h2>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {(["select1", "select2"] as const)
                 .filter((group) =>
                   memberLbIds.some((id) => leaderboards[id].group === group),
