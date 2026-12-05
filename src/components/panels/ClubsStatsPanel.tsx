@@ -175,7 +175,6 @@ export const ClubsStatsPanel = ({
               orientation="columns"
               data={topClubsByMetric
                 .slice(0, topXToDisplay === "all" ? undefined : topXToDisplay)
-                .toReversed()
                 .map(([clubTag, int]) => ({
                   name: clubTag,
                   [leaderboardMetadata.barChartLabel]: int,
@@ -199,7 +198,8 @@ export const ClubsStatsPanel = ({
                     </span>
 
                     <span className="text-muted-foreground">
-                      {playersInClub.toLocaleString("en")} players in club
+                      {playersInClub.toLocaleString("en")}{" "}
+                      {playersInClub === 1 ? "player" : "players"} in club
                     </span>
 
                     {typeof amount === "number" && (

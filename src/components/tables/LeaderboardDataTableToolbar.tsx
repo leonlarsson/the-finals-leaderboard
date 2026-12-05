@@ -4,6 +4,7 @@ import { CheckIcon, ClockIcon, PlusCircle, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { cn } from "@/lib/utils";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
@@ -38,6 +39,7 @@ export function LeaderboardDataTableToolbar<TData>({
   });
 
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -55,10 +57,6 @@ export function LeaderboardDataTableToolbar<TData>({
   );
 
   const handleSelectHistory = (selectedName: string) => {
-    if (searchInputRef.current) {
-      searchInputRef.current.value = selectedName;
-    }
-
     nameColumn.setFilterValue(selectedName);
     navigate({
       viewTransition: true,
@@ -95,9 +93,9 @@ export function LeaderboardDataTableToolbar<TData>({
           type="search"
           className="w-full select-none data-[active=true]:border-foreground sm:pr-12"
           data-active={!!name}
-          placeholder="Filter usernames..."
+          placeholder={isMobile ? "Filter names..." : "Filter usernames..."}
           maxLength={20}
-          defaultValue={name}
+          value={(nameColumn.getFilterValue() as string | undefined) ?? ""}
           onFocus={() => {
             if (history.length > 0) setHistoryOpen(true);
           }}

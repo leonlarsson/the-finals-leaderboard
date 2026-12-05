@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -40,9 +41,13 @@ export const KeyboardShortcutsDialog = () => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="font-saira sm:max-w-xs">
-        <DialogHeader>
+      <DialogContent className="font-saira max-sm:w-[calc(100%-1.5rem)] sm:max-w-sm">
+        <DialogHeader className="text-left">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
+
+          <DialogDescription className="sr-only">
+            Keys that work anywhere on the site.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
@@ -52,7 +57,7 @@ export const KeyboardShortcutsDialog = () => {
                 {description}
               </span>
 
-              <kbd className="shrink-0 rounded border border-neutral-200 bg-neutral-50 px-2 py-1 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-800">
+              <kbd className="shrink-0 border border-neutral-200 bg-neutral-50 px-2 py-1 font-saira text-xs dark:border-neutral-700 dark:bg-neutral-800">
                 {key}
               </kbd>
             </div>

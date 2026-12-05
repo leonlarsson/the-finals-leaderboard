@@ -1,7 +1,8 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
-import { FC, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
+import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -46,6 +47,7 @@ export const LeaderboardCombobox: FC<{
   onBand,
 }) => {
   const [open, setOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const { isLeaderboardFavorite, toggleLeaderboardFavorite } =
     useLeaderboardFavorites();
@@ -75,7 +77,7 @@ export const LeaderboardCombobox: FC<{
 
   const isCurrentGroup = currentLeaderboard.group === group;
 
-  // Phones show two pickers side by side, so name the season and let the page headline name the board
+  // Phones and the hero below xl name just the season so both pickers fit a row; the headline names the board
   const shortTriggerLabel =
     group === "select1"
       ? `Season ${defaultSeason}`
@@ -84,16 +86,43 @@ export const LeaderboardCombobox: FC<{
           currentLeaderboard.name.replace(/^Community /, ""))
         : "Older";
 
+  // Centre the current board in the list, since cmdk only scrolls on keyboard moves
+  useEffect(() => {
+    if (!open) return;
+
+    const frame = requestAnimationFrame(() => {
+      const list = listRef.current;
+      const item = list?.querySelector("[cmdk-item][data-selected=true]");
+
+      if (!list || !item) return;
+
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+
+      list.scrollTop +=
+        itemRect.top - listRect.top - (listRect.height - itemRect.height) / 2;
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  const showSeasonHeadings = seasonGroups.length > 1;
+
   // `keyPrefix` keeps values unique when the same leaderboard is rendered
   // twice (once under "Favorites", once under its season group), since cmdk
   // uses `value` to track the highlighted/selected item.
   const renderItem = (lb: Leaderboard, keyPrefix = "") => {
     const favorited = isLeaderboardFavorite(lb.id as LeaderboardId);
 
+    // Under a season heading the season is implied, so name only the board
+    const label =
+      showSeasonHeadings && !keyPrefix ? shortLeaderboardName(lb) : lb.name;
+
     return (
       <CommandItem
         key={`${keyPrefix}${lb.id}`}
         value={`${keyPrefix}${lb.name}`}
+        keywords={[label]}
         onSelect={() => {
           onSelect(lb.id as LeaderboardId);
           setOpen(false);
@@ -108,7 +137,7 @@ export const LeaderboardCombobox: FC<{
           )}
         />
 
-        <span className="flex-1">{lb.name}</span>
+        <span className="flex-1">{label}</span>
 
         <FavoriteStarButton
           favorited={favorited}
@@ -137,21 +166,29 @@ export const LeaderboardCombobox: FC<{
             : "text-muted-foreground",
       )}
     >
-      <span className="truncate max-sm:hidden">
+      <span
+        className={cn("truncate", onBand ? "max-xl:hidden" : "max-sm:hidden")}
+      >
         {isCurrentGroup ? currentLeaderboard.name : triggerLabel}
       </span>
 
-      <span className="truncate sm:hidden">{shortTriggerLabel}</span>
+      <span className={cn("truncate", onBand ? "xl:hidden" : "sm:hidden")}>
+        {shortTriggerLabel}
+      </span>
 
       <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50" />
     </Button>
   );
 
   const list = (
-    <Command className={cn(isMobile && "min-h-0 flex-1 rounded-none")}>
+    <Command
+      className={cn(isMobile && "min-h-0 flex-1 rounded-none")}
+      defaultValue={isCurrentGroup ? currentLeaderboard.name : undefined}
+    >
       <CommandInput placeholder="Search leaderboards..." />
 
       <CommandList
+        ref={listRef}
         className={cn(isMobile && "max-h-none flex-1 overscroll-contain")}
       >
         <CommandEmpty>No leaderboard found.</CommandEmpty>
@@ -169,7 +206,7 @@ export const LeaderboardCombobox: FC<{
         {seasonGroups.map(({ season, items: seasonItems }) => (
           <CommandGroup
             key={season}
-            heading={seasonGroups.length > 1 ? season : undefined}
+            heading={showSeasonHeadings ? season : undefined}
           >
             {seasonItems.map((lb) => renderItem(lb))}
           </CommandGroup>

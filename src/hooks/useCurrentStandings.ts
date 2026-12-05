@@ -43,5 +43,18 @@ export const useCurrentStandings = () => {
     return [...best.values()];
   }, [users]);
 
-  return { users, clubs, isLoading };
+  // Lowercased tag to official club name, for the yellow official badge
+  const officialClubNames = useMemo(() => {
+    const names = new Map<string, string>();
+
+    for (const u of users) {
+      if (u.clubTag && u.officialClubName) {
+        names.set(u.clubTag.toLowerCase(), u.officialClubName);
+      }
+    }
+
+    return names;
+  }, [users]);
+
+  return { users, clubs, officialClubNames, isLoading };
 };

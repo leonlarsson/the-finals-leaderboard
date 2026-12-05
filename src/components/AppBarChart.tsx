@@ -22,6 +22,8 @@ type BaseProps = {
 type ColumnsProps = BaseProps & {
   orientation?: "columns";
   yAxisFormatter?: (v: number) => string;
+  yAxisDomain?: [number, number];
+  yAxisTicks?: number[];
 };
 
 type BarsProps = BaseProps & {
@@ -83,7 +85,7 @@ export const AppBarChart = (props: AppBarChartProps) => {
 
   return (
     <ChartContainer config={config} className={cn(CHART_CLASS, className)}>
-      <BarChart data={data} margin={{ bottom: 20 }}>
+      <BarChart data={data}>
         <CartesianGrid vertical={false} />
 
         <XAxis
@@ -92,13 +94,16 @@ export const AppBarChart = (props: AppBarChartProps) => {
           axisLine={false}
           angle={-30}
           textAnchor="end"
-          height={60}
+          height={52}
         />
 
         <YAxis
           tickCount={6}
           tickFormatter={props.yAxisFormatter}
           width={props.yAxisWidth}
+          domain={props.yAxisDomain}
+          ticks={props.yAxisTicks}
+          interval={props.yAxisTicks ? 0 : undefined}
         />
 
         <ChartTooltip content={tooltip} />

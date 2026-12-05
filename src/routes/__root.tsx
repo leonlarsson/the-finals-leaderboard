@@ -30,9 +30,9 @@ export const Route = createRootRoute({
 });
 
 const navLinkClass =
-  "relative flex shrink-0 items-center px-2.5 text-sm font-medium uppercase sm:px-3 sm:text-[15px] text-white/60 transition-colors hover:text-white";
+  "relative flex shrink-0 scroll-mx-12 items-center px-2.5 text-sm font-medium uppercase sm:px-3 sm:text-[15px] text-white/60 transition-colors hover:text-white data-[status=active]:text-white";
 const navLinkActiveClass =
-  "text-white after:absolute after:inset-x-2.5 after:bottom-0 sm:after:inset-x-3 after:h-[3px] after:bg-white";
+  "after:absolute after:inset-x-2.5 after:bottom-0 sm:after:inset-x-3 after:h-[3px] after:bg-white";
 
 const NavItems = () => (
   <>
@@ -217,11 +217,11 @@ function RootComponent() {
               <NavItems />
             </nav>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2 max-sm:gap-1">
               <button
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Find a player or club"
-                className="flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap text-sm text-white/55 transition-colors hover:text-white max-xl:w-9 max-xl:hover:bg-white/10 xl:border xl:border-white/20 xl:pl-3 xl:pr-1.5 xl:text-white/60 xl:hover:border-white/50"
+                className="flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap text-sm text-white/55 transition-colors hover:text-white max-xl:w-9 max-xl:hover:bg-white/10 max-sm:size-10 xl:border xl:border-white/20 xl:pl-3 xl:pr-1.5 xl:text-white/60 xl:hover:border-white/50"
               >
                 <SearchIcon className="size-[18px] xl:size-3.5" />
 
@@ -229,7 +229,7 @@ function RootComponent() {
                   Find a player or club
                 </span>
 
-                <kbd className="hidden bg-white/10 px-1.5 py-0.5 text-[11px] font-medium text-white/70 xl:inline">
+                <kbd className="hidden bg-white/10 px-1.5 py-0.5 font-saira text-[11px] font-medium text-white/70 xl:inline">
                   {modKeyLabel()} K
                 </kbd>
               </button>
@@ -259,7 +259,7 @@ function RootComponent() {
               <p>
                 <TooltipProvider>
                   <Tooltip>
-                    <TooltipContent className="max-w-xs">
+                    <TooltipContent collisionPadding={16} className="max-w-xs">
                       The developer currently works at Embark&nbsp;Studios, but
                       this website and the API are fully independent.
                     </TooltipContent>
@@ -296,7 +296,7 @@ function RootComponent() {
                 href="https://x.com/mozzyfx"
                 target="_blank"
                 title="Mozzy on X"
-                className="grid size-9 place-items-center text-white transition-colors hover:bg-white/10"
+                className="grid size-9 place-items-center text-white transition-colors hover:bg-white/10 max-sm:size-10"
               >
                 <XTwitterIcon className="size-[18px]" />
               </a>
@@ -305,7 +305,7 @@ function RootComponent() {
                 href="https://github.com/leonlarsson/the-finals-leaderboard"
                 target="_blank"
                 title="Source on GitHub"
-                className="grid size-9 place-items-center text-white transition-colors hover:bg-white/10"
+                className="grid size-9 place-items-center text-white transition-colors hover:bg-white/10 max-sm:size-10"
               >
                 <GitHubIcon className="size-5" />
               </a>

@@ -63,6 +63,7 @@ export const CommandPalette = ({
   const handlePlayerSearch = (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
+
     addToHistory(trimmed);
     navigate({ to: "/players", search: { q: trimmed, all: true } });
     close();
@@ -72,8 +73,17 @@ export const CommandPalette = ({
   const handleProfile = (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
+
     addToHistory(trimmed);
     navigate({ to: "/players/$playerName", params: { playerName: trimmed } });
+    close();
+  };
+
+  const handleClubSearch = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+
+    navigate({ to: "/clubs", search: { q: trimmed } });
     close();
   };
 
@@ -87,7 +97,7 @@ export const CommandPalette = ({
 
   const navCommands = [
     {
-      label: "Go to Leaderboard",
+      label: "Go to Leaderboards",
       icon: HomeIcon,
       onSelect: () => navigate({ to: "/" }),
     },
@@ -102,14 +112,14 @@ export const CommandPalette = ({
       onSelect: () => navigate({ to: "/clubs" }),
     },
     {
-      label: "Go to Favorites",
-      icon: StarIcon,
-      onSelect: () => navigate({ to: "/favorites" }),
-    },
-    {
       label: "Go to Compare",
       icon: ScaleIcon,
       onSelect: () => navigate({ to: "/compare" }),
+    },
+    {
+      label: "Go to Favorites",
+      icon: StarIcon,
+      onSelect: () => navigate({ to: "/favorites" }),
     },
     {
       label: "Toggle theme",
@@ -152,12 +162,11 @@ export const CommandPalette = ({
 
   const renderLeaderboardItem = (lb: Leaderboard) => {
     const favorited = isLeaderboardFavorite(lb.id as LeaderboardId);
+
     return (
       <CommandItem
         key={lb.id}
-        // cmdk filters items by `value` against the typed query using its own
-        // fuzzy matcher; embedding the raw query guarantees it always matches
-        // here since these lists are already our own pre-filtered arrays.
+        // Includes the query so cmdk's own filter never hides these already filtered items
         value={`${trimmedQuery} ${lb.name}`}
         onSelect={() => handleLeaderboardSelect(lb.id as LeaderboardId)}
       >
@@ -176,7 +185,7 @@ export const CommandPalette = ({
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput
-        placeholder="Search players and leaderboards..."
+        placeholder="Search players, clubs and leaderboards..."
         value={query}
         onValueChange={setQuery}
         onKeyDown={(e) => {
@@ -189,7 +198,8 @@ export const CommandPalette = ({
           }
         }}
       />
-      <CommandList>
+
+      <CommandList className="max-h-[min(60vh,480px)]">
         <CommandEmpty>No results found.</CommandEmpty>
 
         {showFavoriteLeaderboards && (
@@ -197,6 +207,7 @@ export const CommandPalette = ({
             <CommandGroup heading="Favorite leaderboards">
               {favoriteLeaderboards.map(renderLeaderboardItem)}
             </CommandGroup>
+
             {(showNav || showHistory) && <CommandSeparator />}
           </>
         )}
@@ -206,6 +217,7 @@ export const CommandPalette = ({
             <CommandGroup heading="Leaderboards">
               {matchedLeaderboards.map(renderLeaderboardItem)}
             </CommandGroup>
+
             <CommandSeparator />
           </>
         )}
@@ -215,19 +227,31 @@ export const CommandPalette = ({
             <CommandGroup heading="Search">
               <CommandItem onSelect={() => handlePlayerSearch(query.trim())}>
                 <UserRoundIcon className="mr-2 size-4 text-neutral-400" />
+
                 <span>Find players &ldquo;{query.trim()}&rdquo;</span>
+
                 {matchedLeaderboards.length === 0 && (
                   <span className="ml-auto text-xs text-neutral-400">↵</span>
                 )}
               </CommandItem>
+
               <CommandItem onSelect={() => handleProfile(query.trim())}>
                 <UserRoundIcon className="mr-2 size-4 text-neutral-400" />
+
                 <span>Open profile for &ldquo;{query.trim()}&rdquo;</span>
+
                 <span className="ml-auto text-xs text-neutral-400">
                   exact match
                 </span>
               </CommandItem>
+
+              <CommandItem onSelect={() => handleClubSearch(query.trim())}>
+                <UsersRoundIcon className="mr-2 size-4 text-neutral-400" />
+
+                <span>Find clubs &ldquo;{query.trim()}&rdquo;</span>
+              </CommandItem>
             </CommandGroup>
+
             {(showNav || showHistory) && <CommandSeparator />}
           </>
         )}
@@ -245,10 +269,12 @@ export const CommandPalette = ({
                   }}
                 >
                   <Icon className="mr-2 size-4 text-neutral-400" />
+
                   {label}
                 </CommandItem>
               ))}
             </CommandGroup>
+
             {showHistory && <CommandSeparator />}
           </>
         )}
@@ -258,8 +284,9 @@ export const CommandPalette = ({
             heading={
               <div className="flex items-center justify-between">
                 <span>Recent searches</span>
+
                 <button
-                  className="font-normal text-neutral-400 hover:text-red-500"
+                  className="mr-1 uppercase text-neutral-400 transition-colors hover:text-brand-red"
                   onClick={() => clearHistory()}
                 >
                   Clear all
@@ -270,9 +297,11 @@ export const CommandPalette = ({
             {history.map((name) => (
               <CommandItem key={name} onSelect={() => handlePlayerSearch(name)}>
                 <ClockIcon className="mr-2 size-4 text-neutral-400" />
+
                 <span className="flex-1">{name}</span>
+
                 <button
-                  className="shrink-0 text-neutral-400 hover:text-red-500"
+                  className="shrink-0 text-neutral-400 transition-colors hover:text-brand-red"
                   onClick={(e) => {
                     e.stopPropagation();
                     removeFromHistory(name);

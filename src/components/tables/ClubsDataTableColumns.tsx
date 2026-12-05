@@ -5,6 +5,7 @@ import {
   createColumnHelper,
 } from "@tanstack/react-table";
 import { ArrowRightIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
@@ -25,7 +26,20 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Rank" />
       ),
-      cell: ({ getValue }) => getValue().toLocaleString("en"),
+      cell: ({ getValue }) => {
+        const rank = getValue();
+
+        return (
+          <span
+            className={cn(
+              "text-2xl font-[850] italic leading-none tracking-[-0.04em]",
+              rank <= 3 && "text-brand-red",
+            )}
+          >
+            {rank.toLocaleString("en")}
+          </span>
+        );
+      },
     }),
 
     // Club Tag

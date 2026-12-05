@@ -35,8 +35,18 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = window.document.documentElement;
+
+    // Hover colour transitions would otherwise make some text fade in late after the switch
+    const pause = document.createElement("style");
+    pause.textContent = "*,*::before,*::after{transition:none!important}";
+    document.head.appendChild(pause);
+
     root.classList.remove("light", "dark");
     root.classList.add(selectedTheme);
+
+    // Reading a style flushes the new colours before transitions come back
+    window.getComputedStyle(document.body).color;
+    setTimeout(() => pause.remove(), 1);
   }, [selectedTheme]);
 
   const value = {

@@ -7,12 +7,22 @@ export type StatTile = {
   sub?: ReactNode;
 };
 
+// Columns per tile count, picked so no row is left with a lone tile
+const tileColumns: Record<number, string> = {
+  1: "",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+  5: "sm:grid-cols-3 lg:grid-cols-5",
+  6: "sm:grid-cols-2 lg:grid-cols-3",
+};
+
 /** Row of big-number tiles that opens a stats panel. */
 export const StatTiles = ({ tiles }: { tiles: StatTile[] }) => (
   <div
     className={cn(
-      "grid gap-2 sm:grid-cols-2",
-      tiles.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+      "grid gap-2",
+      tileColumns[tiles.length] ?? "sm:grid-cols-2 lg:grid-cols-4",
     )}
   >
     {tiles.map((tile) => (
@@ -56,7 +66,9 @@ export const PanelSection = ({
         <h2 className="tf-title text-xl">{title}</h2>
 
         {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-pretty text-sm text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
 

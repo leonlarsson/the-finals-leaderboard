@@ -1,6 +1,11 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDownIcon, ExternalLinkIcon, StarIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ExternalLinkIcon,
+  SearchIcon,
+  StarIcon,
+} from "lucide-react";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { AppBarChart } from "@/components/AppBarChart";
 import { ErrorState } from "@/components/ErrorState";
@@ -23,6 +28,7 @@ import {
   LeaderboardId,
   leaderboards,
 } from "@/utils/leaderboards";
+import { rankAxis, rankToBarValue } from "@/utils/rankScale";
 
 const STANDINGS_PREVIEW = 8;
 const ROSTER_PREVIEW = 24;
@@ -47,19 +53,22 @@ function RouteComponent() {
   const [showAllStandings, setShowAllStandings] = useState(false);
   const [showAllMembers, setShowAllMembers] = useState(false);
 
-  useEffect(() => {
-    document.title = `[${clubTag}] · Enhanced Leaderboard – THE FINALS`;
-
-    return () => {
-      document.title = "Enhanced Leaderboard – THE FINALS";
-    };
-  }, [clubTag]);
-
   const query = useQuery({
     queryKey: ["club", clubTag],
     queryFn: ({ signal }) => fetchClub(clubTag, { withMembers: true, signal }),
     staleTime: Infinity,
   });
+
+  // The URL tag can be any casing, the API returns the club's real one
+  const displayTag = query.data?.clubTag ?? clubTag;
+
+  useEffect(() => {
+    document.title = `[${displayTag}] · Enhanced Leaderboard – THE FINALS`;
+
+    return () => {
+      document.title = "Enhanced Leaderboard – THE FINALS";
+    };
+  }, [displayTag]);
 
   // Member leaderboards: only leaderboards where the club has members in the top 10K
   // Kept in the same order as `leaderboards` (newest first)
@@ -149,11 +158,18 @@ function RouteComponent() {
             "Rosters change. Try again later.",
           ]}
         />
+
+        <Button variant="outline" size="sm" className="self-start" asChild>
+          <Link to="/clubs" search={{ q: clubTag }}>
+            <SearchIcon />
+            Search clubs
+          </Link>
+        </Button>
       </PageWrapper>
     );
   }
 
-  const favorited = isClubFavorite(clubTag);
+  const favorited = isClubFavorite(club.clubTag);
 
   const filteredStandings = club.leaderboards
     .filter((lb) => {
@@ -197,8 +213,11 @@ function RouteComponent() {
         <Button
           variant="band"
           size="sm"
-          onClick={() => toggleClubFavorite(clubTag)}
-          className={cn(favorited && "border-white bg-white text-brand-red")}
+          onClick={() => toggleClubFavorite(club.clubTag)}
+          className={cn(
+            "max-sm:size-11",
+            favorited && "border-white bg-white text-brand-red",
+          )}
           title={favorited ? "Remove from favorites" : "Add to favorites"}
         >
           <StarIcon className={cn(favorited && "fill-current")} />
@@ -213,7 +232,7 @@ function RouteComponent() {
         <Section
           title="Standings"
           aside={
-            club.leaderboards.length > 0 && (
+            club.leaderboards.length > STANDINGS_PREVIEW && (
               <Input
                 type="search"
                 placeholder="Filter leaderboards..."
@@ -241,7 +260,7 @@ function RouteComponent() {
                   }}
                   className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border bg-card px-3 py-2.5 transition-[border-color,box-shadow] hover:border-brand-red hover:shadow-[inset_4px_0_0_#d31f3c] sm:items-end sm:gap-y-3 sm:p-4"
                 >
-                  <span className="col-start-1 row-start-1 truncate text-xs font-semibold uppercase text-muted-foreground sm:col-span-2">
+                  <span className="col-start-1 row-start-1 line-clamp-2 text-xs font-semibold uppercase text-muted-foreground sm:col-span-2">
                     {leaderboards[
                       apiIdToWebId(standing.leaderboardId) as LeaderboardId
                     ]?.name ?? `Unknown (${standing.leaderboardId})`}
@@ -290,35 +309,33 @@ function RouteComponent() {
               data={[...club.leaderboards]
                 .sort((a, b) => b.clubRank - a.clubRank)
                 .map((lb) => ({
+                  id: lb.leaderboardId,
+                  clubRank: lb.clubRank,
                   name:
                     leaderboards[
                       apiIdToWebId(lb.leaderboardId) as LeaderboardId
                     ]?.nameShort ?? lb.leaderboardId,
-                  Rank: 10001 - lb.clubRank,
+                  Rank: rankToBarValue(lb.clubRank),
                 }))}
               dataKey="Rank"
-              yAxisFormatter={(v) => `#${(10001 - v).toLocaleString("en")}`}
+              yAxisFormatter={rankAxis.formatter}
+              yAxisDomain={rankAxis.domain}
+              yAxisTicks={rankAxis.ticks}
               tooltip={({ label, payload }) => {
-                const invertedRank = payload?.[0]?.value as number | undefined;
-                const lb = club.leaderboards.find(
-                  (l) =>
-                    (leaderboards[
-                      apiIdToWebId(l.leaderboardId) as LeaderboardId
-                    ]?.nameShort ?? l.leaderboardId) === label,
-                );
+                const clubRank = payload?.[0]?.payload?.clubRank as
+                  | number
+                  | undefined;
+                const lbId = payload?.[0]?.payload?.id as string | undefined;
                 const lbName =
-                  leaderboards[
-                    apiIdToWebId(lb?.leaderboardId ?? "") as LeaderboardId
-                  ]?.name ?? label;
+                  leaderboards[apiIdToWebId(lbId ?? "") as LeaderboardId]
+                    ?.name ?? label;
 
                 return (
                   <div className="flex flex-col gap-1 border bg-popover p-2 text-sm shadow-lg">
                     <span className="font-medium">{lbName}</span>
 
-                    {typeof invertedRank === "number" && (
-                      <span>
-                        Rank #{(10001 - invertedRank).toLocaleString("en")}
-                      </span>
+                    {typeof clubRank === "number" && (
+                      <span>Rank #{clubRank.toLocaleString("en")}</span>
                     )}
                   </div>
                 );
@@ -399,7 +416,7 @@ function RouteComponent() {
             <Input
               type="search"
               placeholder="Filter players..."
-              className="h-9 max-w-xs"
+              className="h-9 sm:max-w-xs"
               value={playersFilter}
               onChange={(e) => setPlayersFilter(e.target.value)}
             />
@@ -411,16 +428,28 @@ function RouteComponent() {
                 No players match &ldquo;{playersFilter}&rdquo;.
               </p>
             ) : (
-              visibleMembers.map((member) => (
-                <Link
-                  key={member.name}
-                  to="/players/$playerName"
-                  params={{ playerName: member.name }}
-                  className="border bg-card px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-brand-red hover:text-brand-red"
-                >
-                  {member.name}
-                </Link>
-              ))
+              visibleMembers.map((member) => {
+                const [name, tag] = member.name.split("#");
+
+                return (
+                  <Link
+                    key={member.name}
+                    to="/players/$playerName"
+                    params={{ playerName: member.name }}
+                    className="flex items-center border bg-card px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-brand-red hover:text-brand-red max-sm:min-h-10"
+                  >
+                    <span>
+                      {name}
+
+                      {tag && (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          #{tag}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                );
+              })
             )}
           </div>
 

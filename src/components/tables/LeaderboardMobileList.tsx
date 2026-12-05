@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { ReactNode } from "react";
 import { PlayStationIcon, SteamIcon, XboxIcon } from "@/components/icons";
 import LeagueImage from "@/components/LeagueImage";
 import { SponsorImage } from "@/components/SponsorImage";
@@ -34,13 +35,19 @@ const rowStats = (cols: string[], user: BaseUserWithExtras) => {
   return extras;
 };
 
+// Players entering the top 10K can jump hundreds of thousands of places, too wide for the rank column
+const formatChange = (change: number) =>
+  Math.abs(change).toLocaleString("en", {
+    notation: Math.abs(change) >= 10_000 ? "compact" : "standard",
+  });
+
 const RankChange = ({ change }: { change: number }) => {
   if (change > 0) {
     return (
       <span className="inline-flex items-center text-xs font-semibold leading-none text-up">
         <ChevronUp className="size-3" strokeWidth={3} />
 
-        {change.toLocaleString("en")}
+        {formatChange(change)}
       </span>
     );
   }
@@ -50,7 +57,7 @@ const RankChange = ({ change }: { change: number }) => {
       <span className="inline-flex items-center text-xs font-semibold leading-none text-brand-red">
         <ChevronDown className="size-3" strokeWidth={3} />
 
-        {Math.abs(change).toLocaleString("en")}
+        {formatChange(change)}
       </span>
     );
   }
@@ -69,7 +76,7 @@ const MainStat = ({
     const score = user.rankScore ?? user.fame;
 
     return (
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-[360px]:gap-1.5">
         <div className="flex flex-col items-end gap-1 text-right">
           <span className="tf-title text-[13px] leading-none">
             {user.league}
@@ -78,12 +85,14 @@ const MainStat = ({
           {score !== undefined && (
             <span className="text-xs leading-none text-muted-foreground">
               {score.toLocaleString("en")}
-              {user.rankScore !== undefined ? " RS" : ""}
+              <span className="max-[360px]:hidden">
+                {user.rankScore !== undefined ? " RS" : " fame"}
+              </span>
             </span>
           )}
         </div>
 
-        <div className="size-9 shrink-0">
+        <div className="size-9 shrink-0 max-[360px]:size-7 [&>img]:size-full">
           {user.league && <LeagueImage league={user.league} size={36} />}
         </div>
       </div>
@@ -92,14 +101,20 @@ const MainStat = ({
 
   if (cols.includes("fans")) {
     return (
-      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-        {user.sponsor && (
-          <SponsorImage sponsor={user.sponsor} size={20} useIcon />
-        )}
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-col items-end gap-1 text-right">
+          <span className="text-[15px] font-bold leading-none tabular-nums">
+            {(user.fans ?? 0).toLocaleString("en")}
+          </span>
 
-        <span className="text-xs leading-none text-muted-foreground">
-          {(user.fans ?? 0).toLocaleString("en")} fans
-        </span>
+          <span className="text-[10px] font-semibold uppercase leading-none text-muted-foreground">
+            Fans
+          </span>
+        </div>
+
+        {user.sponsor && (
+          <SponsorImage sponsor={user.sponsor} size={24} useIcon />
+        )}
       </div>
     );
   }
@@ -135,11 +150,13 @@ export const LeaderboardMobileList = ({
   users,
   isLoading,
   skeletonRows,
+  emptyState,
 }: {
   leaderboardId: LeaderboardId;
   users: BaseUserWithExtras[];
   isLoading: boolean;
   skeletonRows: number;
+  emptyState: ReactNode;
 }) => {
   const cols = leaderboards[leaderboardId].tableColumns as string[];
 
@@ -151,7 +168,9 @@ export const LeaderboardMobileList = ({
             key={i}
             className="flex h-[68px] animate-pulse items-center gap-3 border-b px-1"
           >
-            <div className="h-6 w-8 bg-muted" />
+            <div className="w-12 shrink-0">
+              <div className="h-6 w-8 bg-muted" />
+            </div>
 
             <div className="flex flex-1 flex-col gap-2">
               <div className="h-4 w-32 bg-muted" />
@@ -168,9 +187,7 @@ export const LeaderboardMobileList = ({
 
   if (users.length === 0) {
     return (
-      <p className="border-y py-8 text-center text-sm text-muted-foreground">
-        No results.
-      </p>
+      <div className="border-y py-8 text-center text-sm">{emptyState}</div>
     );
   }
 
@@ -191,14 +208,15 @@ export const LeaderboardMobileList = ({
         return (
           <li
             key={user.name}
-            className="relative flex min-h-[68px] items-center gap-3 border-b px-1 py-2.5 transition-colors has-[a:active]:bg-white/[0.04]"
+            className="relative flex min-h-[68px] items-center gap-3 border-b px-1 py-2.5 transition-colors has-[a:active]:bg-white/[0.04] max-[360px]:gap-2"
           >
-            <div className="flex w-11 shrink-0 flex-col items-start gap-1">
+            <div className="flex w-12 shrink-0 flex-col items-start gap-1">
               <span
                 className={cn(
                   "text-[22px] font-[850] italic leading-none tracking-[-0.04em]",
                   user.rank <= 3 && "text-brand-red",
                   user.rank >= 1000 && "text-lg",
+                  user.rank >= 10_000 && "text-sm",
                 )}
               >
                 {user.rank.toLocaleString("en")}

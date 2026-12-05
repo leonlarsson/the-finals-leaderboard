@@ -145,7 +145,7 @@ export const leaderboardDataTableColumns = (
               <Link
                 to="/players/$playerName"
                 params={{ playerName: user.name }}
-                className="transition-colors hover:text-brand-red"
+                className="text-[15px] font-semibold transition-colors hover:text-brand-red"
               >
                 {user.name}
               </Link>
@@ -215,7 +215,9 @@ export const leaderboardDataTableColumns = (
 
                 <div className="flex flex-col items-start gap-1.5">
                   <span className="flex items-center gap-2.5">
-                    <span className="tf-title text-[15px]">{league}</span>
+                    <span className="tf-title whitespace-nowrap text-[15px]">
+                      {league}
+                    </span>
 
                     {league && <LeaguePips league={league} />}
                   </span>
@@ -278,7 +280,7 @@ export const leaderboardDataTableColumns = (
                     </dd>
                   </div>
 
-                  {league && league !== "Ruby" && (
+                  {league && /\d/.test(league) && (
                     <div className="col-span-2 flex items-center justify-between bg-popover px-4 py-3">
                       <span className="text-[11px] font-semibold uppercase text-muted-foreground">
                         Tier
@@ -421,6 +423,8 @@ export const getLeaderboardTableColumns = (
   );
 
 const platformNamesInline = (user: BaseUser) => {
+  const [name, discriminator] = user.name.split("#");
+
   return (
     <div className="flex flex-col gap-1">
       <div>
@@ -438,13 +442,13 @@ const platformNamesInline = (user: BaseUser) => {
             className="group/namelink inline-flex items-center gap-1 transition-colors hover:text-brand-red"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="text-[15px] font-semibold">
-              {user.name.split("#")[0]}
-            </span>
+            <span className="text-[15px] font-semibold">{name}</span>
 
-            <span className="text-xs text-muted-foreground">
-              #{user.name.split("#")[1]}
-            </span>
+            {discriminator && (
+              <span className="text-xs text-muted-foreground">
+                #{discriminator}
+              </span>
+            )}
 
             <ExternalLink className="size-3 opacity-0 transition-opacity group-hover/namelink:opacity-40" />
           </Link>
@@ -513,9 +517,11 @@ const namePopoverContent = (user: BaseUser) => {
         <span className="flex min-w-0 items-baseline gap-1">
           <span className="tf-title truncate text-lg">{name}</span>
 
-          <span className="text-xs text-muted-foreground">
-            #{discriminator}
-          </span>
+          {discriminator && (
+            <span className="text-xs text-muted-foreground">
+              #{discriminator}
+            </span>
+          )}
         </span>
 
         {user.clubTag && (

@@ -8,7 +8,7 @@ export const ThemeToggle = () => {
   return (
     <button
       title="Toggle theme"
-      className="relative grid size-9 place-items-center rounded-sm text-white/55 transition-colors hover:bg-white/10 hover:text-white"
+      className="relative grid size-9 place-items-center max-sm:size-10 text-white/55 transition-colors hover:bg-white/10 hover:text-white"
       onClick={() =>
         setSelectedTheme(selectedTheme === "dark" ? "light" : "dark")
       }

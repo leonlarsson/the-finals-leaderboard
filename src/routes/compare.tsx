@@ -12,6 +12,7 @@ import { z } from "zod";
 import { AutocompleteInput } from "@/components/AutocompleteInput";
 import LeagueImage from "@/components/LeagueImage";
 import { PageWrapper } from "@/components/PageWrapper";
+import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { SponsorImage } from "@/components/SponsorImage";
 import { SuggestedMatchups } from "@/components/SuggestedMatchups";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,11 @@ const fetchPlayerSuggestions = async (
       platformMatch,
     }));
 };
+
+const leaderboardOrder = Object.keys(leaderboards);
+
+const byLeaderboardOrder = (a: string, b: string) =>
+  leaderboardOrder.indexOf(a) - leaderboardOrder.indexOf(b);
 
 const renderPlayerSuggestion = (item: PlayerSuggestion) => (
   <span className="flex min-w-0 flex-col">
@@ -314,11 +320,13 @@ function RouteComponent() {
             apiIdToWebId(l.leaderboardId),
           ) ?? []),
         ]),
-      ).filter(
-        (webId) =>
-          (leaderboards[webId as LeaderboardId] as Leaderboard | undefined)
-            ?.enabled,
       )
+        .filter(
+          (webId) =>
+            (leaderboards[webId as LeaderboardId] as Leaderboard | undefined)
+              ?.enabled,
+        )
+        .sort(byLeaderboardOrder)
     : [];
 
   const grouped = new Map<string, string[]>();
@@ -348,7 +356,7 @@ function RouteComponent() {
           ...(club2?.leaderboards.map((l) => apiIdToWebId(l.leaderboardId)) ??
             []),
         ]),
-      )
+      ).sort(byLeaderboardOrder)
     : [];
 
   const clubGrouped = new Map<string, string[]>();
@@ -529,6 +537,18 @@ function RouteComponent() {
             </Button>
           </div>
         )}
+
+        {!isClubMode && player1 && !player2 && !isLoading && (
+          <p className="mt-3 text-sm text-neutral-500">
+            Enter a second player name above and click Compare.
+          </p>
+        )}
+
+        {isClubMode && club1Tag && !club2Tag && !isLoadingClubs && (
+          <p className="mt-3 text-sm text-neutral-500">
+            Enter a second club tag above and click Compare.
+          </p>
+        )}
       </div>
 
       {!isClubMode && !(player1 && player2) && (
@@ -541,13 +561,14 @@ function RouteComponent() {
 
       {!isClubMode && player1 && player2 && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border bg-card p-3 sm:gap-4 sm:p-4">
+          <div className="grid grid-cols-2 items-center gap-3 border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4 sm:p-4">
             <PlayerNameChip
               name={player1}
               notFound={!player1Query.isLoading && player1Data === null}
             />
 
             <Tally
+              hidden={player1Data === null || player2Data === null}
               wins={[
                 relevantLbIds.filter(
                   (id) =>
@@ -619,21 +640,16 @@ function RouteComponent() {
         </div>
       )}
 
-      {!isClubMode && player1 && !player2 && !isLoading && (
-        <p className="text-sm text-neutral-500">
-          Enter a second player name above and click Compare.
-        </p>
-      )}
-
       {isClubMode && club1Tag && club2Tag && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border bg-card p-3 sm:gap-4 sm:p-4">
+          <div className="grid grid-cols-2 items-center gap-3 border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4 sm:p-4">
             <ClubNameChip
               clubTag={club1Tag}
               notFound={!club1Query.isLoading && club1 === null}
             />
 
             <Tally
+              hidden={club1 === null || club2 === null}
               wins={[
                 relevantClubLbIds.filter(
                   (id) =>
@@ -696,12 +712,6 @@ function RouteComponent() {
           ))}
         </div>
       )}
-
-      {isClubMode && club1Tag && !club2Tag && !isLoadingClubs && (
-        <p className="text-sm text-neutral-500">
-          Enter a second club tag above and click Compare.
-        </p>
-      )}
     </PageWrapper>
   );
 }
@@ -737,7 +747,7 @@ const PlayerNameChip = ({
             alignEnd && "items-end",
           )}
         >
-          <span className="max-w-full truncate">{base}</span>
+          <span className="max-w-full [overflow-wrap:anywhere]">{base}</span>
 
           {tag && (
             <span className="text-xs text-neutral-400 sm:text-base">
@@ -777,7 +787,7 @@ const ClubNameChip = ({
       >
         <UsersRoundIcon className="hidden size-4 shrink-0 text-neutral-400 sm:block" />
 
-        <span className="truncate">[{clubTag}]</span>
+        <span className="[overflow-wrap:anywhere]">[{clubTag}]</span>
       </Link>
 
       {notFound && <span className="text-xs text-red-500">Club not found</span>}
@@ -797,7 +807,6 @@ const ClubComparisonRow = ({
   isLast: boolean;
 }) => {
   const lb = leaderboards[webId as LeaderboardId] as Leaderboard | undefined;
-  const name = lb?.name ?? webId;
   const w = winner(entry1?.clubRank, entry2?.clubRank);
 
   return (
@@ -818,12 +827,13 @@ const ClubComparisonRow = ({
           <Link
             to="/"
             search={{ lb: webId as LeaderboardId, panel: panels.CLUBS }}
+            title={lb.name}
             className="text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-brand-red"
           >
-            {name}
+            {shortLeaderboardName(lb)}
           </Link>
         ) : (
-          <span className="text-xs font-medium text-neutral-500">{name}</span>
+          <span className="text-xs font-medium text-neutral-500">{webId}</span>
         )}
       </td>
 
@@ -924,9 +934,10 @@ const ComparisonRow = ({
         <Link
           to="/"
           search={{ lb: lb.id as LeaderboardId, panel: panels.LEADERBOARD }}
+          title={lb.name}
           className="text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-brand-red"
         >
-          {lb.name}
+          {shortLeaderboardName(lb)}
         </Link>
       </td>
 
@@ -1045,39 +1056,64 @@ const RankChange = ({ change }: { change: number }) => {
 
   return (
     <span className="inline-flex items-center text-xs text-neutral-500">
-      <Minus className="size-3" />0
+      <Minus className="size-3" />
     </span>
   );
 };
 
-/** 0 when the first rank is better, 1 when the second is, -1 for a tie or no data. */
+/** 0 when the first rank is better, 1 when the second is, -1 for a tie or when either side is unranked. */
 const winner = (a: number | undefined, b: number | undefined) => {
-  if (a === undefined && b === undefined) return -1;
-  if (b === undefined || (a !== undefined && a < b)) return 0;
-  if (a === undefined || b < a) return 1;
+  if (a === undefined || b === undefined) return -1;
+  if (a < b) return 0;
+  if (b < a) return 1;
 
   return -1;
 };
 
-const Tally = ({ wins }: { wins: [number, number] }) => (
-  <div className="flex flex-col items-center gap-1">
-    <span className="flex items-center gap-2 text-3xl font-[850] italic leading-none tracking-[-0.05em] sm:text-4xl">
-      <span className={cn(wins[0] > wins[1] && "text-brand-red")}>
-        {wins[0]}
+// Phones put the tally on its own row above the names so they get the full width
+const tallyPlacement =
+  "justify-self-center max-sm:order-first max-sm:col-span-2";
+
+const Tally = ({
+  wins,
+  hidden,
+}: {
+  wins: [number, number];
+  hidden?: boolean;
+}) => {
+  if (hidden) {
+    return (
+      <span
+        className={cn(
+          tallyPlacement,
+          "tf-headline text-2xl italic text-brand-red max-sm:hidden",
+        )}
+      >
+        vs
+      </span>
+    );
+  }
+
+  return (
+    <div className={cn(tallyPlacement, "flex flex-col items-center gap-1")}>
+      <span className="flex items-center gap-2 text-3xl font-[850] italic leading-none tracking-[-0.05em] sm:text-4xl">
+        <span className={cn(wins[0] > wins[1] && "text-brand-red")}>
+          {wins[0]}
+        </span>
+
+        <span className="text-2xl text-muted-foreground">–</span>
+
+        <span className={cn(wins[1] > wins[0] && "text-brand-red")}>
+          {wins[1]}
+        </span>
       </span>
 
-      <span className="text-2xl text-muted-foreground">–</span>
-
-      <span className={cn(wins[1] > wins[0] && "text-brand-red")}>
-        {wins[1]}
+      <span className="whitespace-nowrap text-[10px] font-semibold uppercase text-muted-foreground sm:text-[11px]">
+        Leaderboards won
       </span>
-    </span>
-
-    <span className="whitespace-nowrap text-[10px] font-semibold uppercase text-muted-foreground sm:text-[11px]">
-      Leaderboards won
-    </span>
-  </div>
-);
+    </div>
+  );
+};
 
 const BigRank = ({ rank, win }: { rank: number; win: boolean }) => (
   <span

@@ -3,7 +3,11 @@ import { cn } from "@/lib/utils";
 /** Four pips for the division within a league (4 is lowest, 1 is highest), like the stat bars in game. */
 export const LeaguePips = ({ league }: { league: string }) => {
   const division = Number(league.split(" ")[1]);
-  const isTopLeague = Number.isNaN(division);
+  const isTopLeague = league === "Ruby";
+
+  // Closed Beta 1 leagues had no divisions
+  if (!isTopLeague && Number.isNaN(division)) return null;
+
   const filled = isTopLeague ? 4 : 5 - division;
 
   return (

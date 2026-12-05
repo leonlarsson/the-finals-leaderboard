@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { TrophyIcon, UserRoundIcon, UsersRoundIcon } from "lucide-react";
 import { useEffect } from "react";
-import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
 import { Button } from "@/components/ui/button";
 
@@ -17,30 +17,35 @@ export const NotFound = () => {
   }, []);
 
   return (
-    <PageWrapper title="Off the map" meta="There's no page at this address.">
-      <div className="flex flex-col gap-4">
-        <NoMatch
-          eyebrow={pathname}
-          title="Page not found"
-          tips={[
-            "Check the address for typos.",
-            "The page may have moved. Try the links below.",
-          ]}
-        />
+    <PageWrapper
+      title="Page not found"
+      meta={
+        <span className="[overflow-wrap:anywhere]">
+          There's no page at {pathname}.
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/">
+            <TrophyIcon />
+            Leaderboards
+          </Link>
+        </Button>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/">Leaderboards</Link>
-          </Button>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/players">
+            <UserRoundIcon />
+            Find a player
+          </Link>
+        </Button>
 
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/players">Find a player</Link>
-          </Button>
-
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/clubs">Find a club</Link>
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/clubs">
+            <UsersRoundIcon />
+            Find a club
+          </Link>
+        </Button>
       </div>
     </PageWrapper>
   );

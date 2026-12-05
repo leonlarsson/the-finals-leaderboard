@@ -246,7 +246,7 @@ export const StatCard = ({
       className="group flex flex-col border bg-card transition-colors hover:border-foreground/50"
     >
       {/* Leaderboard name + rank change */}
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex min-h-9 items-center justify-between gap-2 border-b px-3 py-2">
         <span className="text-[15px] font-semibold uppercase leading-none text-muted-foreground transition-colors group-hover:text-foreground">
           {lb.name}
         </span>

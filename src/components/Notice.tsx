@@ -90,7 +90,7 @@ export const Notice = () => {
           onClick={dismiss}
           title="Dismiss"
           aria-label="Dismiss notice"
-          className="-my-1 -mr-1.5 ml-auto grid size-7 shrink-0 place-items-center text-ink/60 transition-colors hover:bg-ink/10 hover:text-ink"
+          className="-my-1 -mr-1.5 ml-auto grid size-7 shrink-0 place-items-center text-ink/60 max-sm:-my-2.5 max-sm:-mr-3 max-sm:size-10 transition-colors hover:bg-ink/10 hover:text-ink"
         >
           <XIcon className="size-4" />
         </button>

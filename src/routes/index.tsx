@@ -222,6 +222,12 @@ function RouteComponent() {
       predicate: (query) => query.queryKey[0] !== "notice",
     });
 
+  // The open panel stays enabled during a refresh so it keeps its active look
+  const isPanelDisabled = (panel: string, feature?: LeaderboardFeature) =>
+    panel !== panelParam &&
+    (loadingOrRefetching ||
+      (feature !== undefined && !leaderboard.features.includes(feature)));
+
   const panelTabClass =
     "h-12 px-3 text-sm font-bold uppercase text-white/80 after:hidden max-[380px]:px-2 sm:px-5 sm:text-[15px] hover:bg-black/10 hover:text-white disabled:opacity-40 data-[state=active]:bg-background data-[state=active]:text-foreground";
 
@@ -248,7 +254,7 @@ function RouteComponent() {
                   <TabsTrigger
                     value={panels.LEADERBOARD}
                     className={panelTabClass}
-                    disabled={loadingOrRefetching}
+                    disabled={isPanelDisabled(panels.LEADERBOARD)}
                   >
                     Standings
                   </TabsTrigger>
@@ -256,10 +262,7 @@ function RouteComponent() {
                   <TabsTrigger
                     value={panels.STATS}
                     className={panelTabClass}
-                    disabled={
-                      loadingOrRefetching ||
-                      !leaderboard.features.includes("statsPanel")
-                    }
+                    disabled={isPanelDisabled(panels.STATS, "statsPanel")}
                   >
                     Stats
                   </TabsTrigger>
@@ -267,10 +270,7 @@ function RouteComponent() {
                   <TabsTrigger
                     value={panels.CLUBS}
                     className={panelTabClass}
-                    disabled={
-                      loadingOrRefetching ||
-                      !leaderboard.features.includes("clubsPanel")
-                    }
+                    disabled={isPanelDisabled(panels.CLUBS, "clubsPanel")}
                   >
                     Clubs
                   </TabsTrigger>
@@ -341,7 +341,7 @@ function RouteComponent() {
       >
         <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_420px]">
           <div className="flex min-w-0 flex-col gap-5">
-            <h1 className="tf-headline text-[clamp(2.5rem,5.5vw,4.75rem)]">
+            <h1 className="tf-headline text-balance text-[clamp(2.5rem,5.5vw,4.75rem)]">
               {splitLeaderboardName(leaderboard.name).title}
             </h1>
 

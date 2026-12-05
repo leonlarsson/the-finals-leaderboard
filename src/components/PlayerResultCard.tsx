@@ -60,7 +60,7 @@ export const PlayerResultCard = ({
           >
             <span
               className={cn(
-                "tf-title min-w-0 [overflow-wrap:anywhere] sm:text-xl",
+                "tf-title min-w-0 normal-case [overflow-wrap:anywhere] sm:text-xl",
                 base.length > 12 ? "text-base" : "text-lg",
               )}
             >

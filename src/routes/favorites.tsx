@@ -18,6 +18,7 @@ import { SearchSkeletons } from "@/components/SearchSkeletons";
 import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
+import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useLeaderboardFavorites } from "@/hooks/useLeaderboardFavorites";
 import { cn } from "@/lib/utils";
@@ -31,8 +32,7 @@ import {
   LeaderboardId,
   leaderboards,
 } from "@/utils/leaderboards";
-import { modKeyLabel } from "@/utils/platform";
-import { fetchPlayer } from "@/utils/playerApi";
+import { byRecency, fetchPlayer } from "@/utils/playerApi";
 
 export const Route = createFileRoute("/favorites")({
   component: RouteComponent,
@@ -52,6 +52,7 @@ function RouteComponent() {
     toggleLeaderboardFavorite,
     clearLeaderboardFavorites,
   } = useLeaderboardFavorites();
+  const { officialClubNames } = useCurrentStandings();
 
   useEffect(() => {
     document.title = "Favorites · Enhanced Leaderboard – THE FINALS";
@@ -88,7 +89,10 @@ function RouteComponent() {
     () =>
       favorites.map((name, i) => {
         const data = playerQueries[i]?.data;
+
+        // Newest rows first, so the club and platform names are current
         const appearances = (data?.leaderboards ?? [])
+          .toSorted(byRecency)
           .map((entry) => {
             const webId = apiIdToWebId(entry.leaderboardId);
             const lb = leaderboards[webId as LeaderboardId] as
@@ -121,30 +125,32 @@ function RouteComponent() {
     [favorites, playerQueries],
   );
 
-  const leaderboardResults = useMemo(
+  // Config order rather than starring order, so seasons stay grouped newest first
+  const leaderboardResults = useMemo<Leaderboard[]>(
     () =>
-      leaderboardFavorites
-        .map((id) => leaderboards[id] as Leaderboard | undefined)
-        .filter((lb) => lb !== undefined),
+      Object.values(leaderboards).filter((lb) =>
+        leaderboardFavorites.includes(lb.id as LeaderboardId),
+      ),
     [leaderboardFavorites],
   );
 
+  // A club the API no longer knows still gets a card, so it can be unstarred
   const clubResults = useMemo<ClubResult[]>(
     () =>
-      clubFavorites
-        .map((_, i) => {
-          const club = clubQueries[i]?.data;
+      clubFavorites.map((tag, i) => {
+        const club = clubQueries[i]?.data ?? {
+          clubTag: tag,
+          members: [],
+          leaderboards: [],
+        };
 
-          if (!club) return null;
-
-          return {
-            ...club,
-            bestRank: club.leaderboards.length
-              ? Math.min(...club.leaderboards.map((lb) => lb.clubRank))
-              : Infinity,
-          };
-        })
-        .filter((c): c is ClubResult => c !== null),
+        return {
+          ...club,
+          bestRank: club.leaderboards.length
+            ? Math.min(...club.leaderboards.map((lb) => lb.clubRank))
+            : Infinity,
+        };
+      }),
     [clubFavorites, clubQueries],
   );
 
@@ -163,7 +169,7 @@ function RouteComponent() {
             Nothing starred yet. Here is where to find the stars.
           </p>
 
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             {[
               {
                 step: "01",
@@ -184,7 +190,7 @@ function RouteComponent() {
               {
                 step: "03",
                 title: "Leaderboards",
-                body: `Star a leaderboard in the leaderboard picker or the ${modKeyLabel()} K search to pin it.`,
+                body: "Star a leaderboard in the leaderboard picker or the header search to pin it.",
                 to: "/",
                 cta: "Browse leaderboards",
                 icon: <TrophyIcon />,
@@ -266,6 +272,9 @@ function RouteComponent() {
                 <ClubResultCard
                   key={club.clubTag}
                   club={club}
+                  officialClubName={officialClubNames.get(
+                    club.clubTag.toLowerCase(),
+                  )}
                   isFavorited={isClubFavorite(club.clubTag)}
                   onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
                 />
@@ -366,10 +375,10 @@ const ClearAllButton = ({ onClear }: { onClear: () => void }) => {
       onClick={() => (armed ? onClear() : setArmed(true))}
       onBlur={() => setArmed(false)}
       className={cn(
-        "px-2 py-1 text-sm font-semibold transition-colors",
+        "px-2 py-1 text-sm font-semibold transition-colors max-sm:-my-1.5 max-sm:py-2.5",
         armed
           ? "bg-brand-red text-white"
-          : "text-muted-foreground hover:text-brand-red",
+          : "-mr-2 text-muted-foreground hover:text-brand-red",
       )}
     >
       {armed ? "Click again to clear" : "Clear all"}

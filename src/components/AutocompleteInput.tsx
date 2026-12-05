@@ -150,7 +150,7 @@ export const AutocompleteInput = <T,>({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleSelect(item)}
               onMouseEnter={() => setHighlightedIndex(i)}
-              className={`block w-full px-3 py-1.5 text-left text-sm transition-colors ${
+              className={`block w-full px-3 py-1.5 text-left text-sm transition-colors max-sm:py-3 ${
                 i === highlightedIndex
                   ? "bg-neutral-100 dark:bg-neutral-800"
                   : ""

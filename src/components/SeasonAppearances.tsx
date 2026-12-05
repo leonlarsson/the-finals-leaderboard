@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { ChevronDownIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   getSeasonGroup,
@@ -21,7 +22,7 @@ export const shortLeaderboardName = (lb: Leaderboard) => {
 };
 
 export const appearanceChipClass =
-  "inline-flex items-baseline gap-1.5 border bg-background px-2 py-1 text-xs leading-none transition-colors hover:border-brand-red";
+  "inline-flex items-baseline gap-1.5 border bg-background px-2 py-1 text-xs leading-none transition-colors hover:border-brand-red max-sm:items-center max-sm:min-h-8 max-sm:px-2.5";
 
 /** Chip content: muted leaderboard name, bold rank, red for a podium finish. */
 export const AppearanceChipBody = ({
@@ -40,7 +41,9 @@ export const AppearanceChipBody = ({
   </>
 );
 
-/** Groups appearances into one labelled row per season, newest season first. */
+const SEASON_PREVIEW = 2;
+
+/** Groups appearances into one labelled row per season, newest first, showing two seasons until expanded. */
 export const SeasonAppearances = <T,>({
   items,
   getLeaderboard,
@@ -52,6 +55,8 @@ export const SeasonAppearances = <T,>({
   getRank: (item: T) => number;
   renderChip: (item: T) => ReactNode;
 }) => {
+  const [showAll, setShowAll] = useState(false);
+
   const groups = new Map<string, T[]>();
 
   for (const item of items) {
@@ -66,26 +71,53 @@ export const SeasonAppearances = <T,>({
     return i === -1 ? seasonOrder.length : i;
   };
 
+  const sortedGroups = [...groups.entries()].sort(
+    ([a], [b]) => order(a) - order(b),
+  );
+
+  const hiddenCount = sortedGroups.length - SEASON_PREVIEW;
+  const visibleGroups = showAll
+    ? sortedGroups
+    : sortedGroups.slice(0, SEASON_PREVIEW);
+
   return (
     <div className="flex flex-col gap-2.5 sm:gap-2">
-      {[...groups.entries()]
-        .sort(([a], [b]) => order(a) - order(b))
-        .map(([group, groupItems]) => (
-          <div
-            key={group}
-            className="grid gap-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-3"
-          >
-            <span className="pt-1 text-[11px] font-bold uppercase leading-none tracking-wide text-muted-foreground">
-              {group}
-            </span>
+      {visibleGroups.map(([group, groupItems]) => (
+        <div
+          key={group}
+          className="grid gap-1.5 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-4"
+        >
+          <span className="pt-1 text-[11px] font-bold uppercase leading-none tracking-wide text-muted-foreground">
+            {group}
+          </span>
 
-            <div className="flex flex-wrap gap-1.5">
-              {groupItems
-                .toSorted((a, b) => getRank(a) - getRank(b))
-                .map(renderChip)}
-            </div>
+          <div className="flex flex-wrap gap-1.5">
+            {groupItems
+              .toSorted((a, b) => getRank(a) - getRank(b))
+              .map(renderChip)}
           </div>
-        ))}
+        </div>
+      ))}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="flex w-fit items-center gap-1 text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-foreground max-sm:min-h-10 sm:ml-24"
+        >
+          {showAll
+            ? "Show fewer seasons"
+            : `+${hiddenCount} more season${hiddenCount === 1 ? "" : "s"}`}
+
+          <ChevronDownIcon
+            className={cn(
+              "size-3.5 transition-transform",
+              showAll && "rotate-180",
+            )}
+          />
+        </button>
+      )}
     </div>
   );
 };

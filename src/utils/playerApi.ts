@@ -1,3 +1,9 @@
+import {
+  apiIdToWebId,
+  getSeasonGroup,
+  seasonOrder,
+} from "@/utils/leaderboards";
+
 const API_BASE = "https://api.the-finals-leaderboard.com";
 
 export type PlayerApiEntry = {
@@ -13,6 +19,43 @@ export type PlayerApiResponse = {
   leaderboards: PlayerApiEntry[];
 };
 
+const seasonIndex = (entry: PlayerApiEntry) =>
+  seasonOrder.indexOf(getSeasonGroup(apiIdToWebId(entry.leaderboardId)));
+
+/** Sort comparator: newest season first, then the most recently updated row. */
+export const byRecency = (a: PlayerApiEntry, b: PlayerApiEntry) =>
+  seasonIndex(a) - seasonIndex(b) || b.updatedAt.localeCompare(a.updatedAt);
+
+const isCrossplay = (entry: PlayerApiEntry) =>
+  entry.platform === null || entry.platform === "crossplay";
+
+const isPreferredRow = (next: PlayerApiEntry, current: PlayerApiEntry) => {
+  if (isCrossplay(next) !== isCrossplay(current)) return isCrossplay(next);
+
+  const nextRank = next.rank as number;
+  const currentRank = current.rank as number;
+
+  if (nextRank !== currentRank) return nextRank < currentRank;
+
+  return next.updatedAt > current.updatedAt;
+};
+
+// The API can repeat a leaderboard for one player (stale copies, or one row per platform in early seasons)
+const dedupeEntries = (entries: PlayerApiEntry[]) => {
+  const byKey = new Map<string, PlayerApiEntry>();
+
+  for (const entry of entries) {
+    const key = `${String(entry.name).toLowerCase()}|${entry.leaderboardId}`;
+    const current = byKey.get(key);
+
+    if (!current || isPreferredRow(entry, current)) {
+      byKey.set(key, entry);
+    }
+  }
+
+  return [...byKey.values()];
+};
+
 export const fetchPlayer = async (
   name: string,
   options?: { signal?: AbortSignal },
@@ -22,7 +65,10 @@ export const fetchPlayer = async (
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Failed to fetch player");
-  return res.json();
+
+  const data = (await res.json()) as PlayerApiResponse;
+
+  return { ...data, leaderboards: dedupeEntries(data.leaderboards) };
 };
 
 export const searchPlayers = async (
@@ -50,5 +96,6 @@ export const searchPlayers = async (
   });
   if (!res.ok) throw new Error("Failed to search players");
   const data = (await res.json()) as { entries: PlayerApiEntry[] };
-  return data.entries;
+
+  return dedupeEntries(data.entries);
 };

@@ -12,14 +12,16 @@ const rankClass =
 
 /** Jump-off grid shown on the search pages before anything is typed. */
 export const LadderPicks = ({ mode }: { mode: "players" | "clubs" }) => {
-  const { users, clubs, isLoading } = useCurrentStandings();
+  const { users, clubs, officialClubNames, isLoading } = useCurrentStandings();
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="tf-title text-xl">Top of the ladder</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="tf-title whitespace-nowrap text-xl">
+          Top of the ladder
+        </h2>
 
-        <span className="text-sm text-muted-foreground">
+        <span className="whitespace-nowrap text-sm text-muted-foreground">
           {defaultLeaderboard.name}, right now
         </span>
       </div>
@@ -49,9 +51,11 @@ export const LadderPicks = ({ mode }: { mode: "players" | "clubs" }) => {
                           {name}
                         </span>
 
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          #{tag}
-                        </span>
+                        {tag && (
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            #{tag}
+                          </span>
+                        )}
                       </span>
 
                       <span className="text-xs leading-none text-muted-foreground">
@@ -66,29 +70,35 @@ export const LadderPicks = ({ mode }: { mode: "players" | "clubs" }) => {
                   </Link>
                 );
               })
-            : clubs.slice(0, 8).map((club, i) => (
-                <Link
-                  key={club.clubTag}
-                  to="/clubs/$clubTag"
-                  params={{ clubTag: club.clubTag }}
-                  className={tileClass}
-                >
-                  <span className={rankClass}>{i + 1}</span>
+            : clubs.slice(0, 8).map((club) => {
+                const officialClubName = officialClubNames.get(
+                  club.clubTag.toLowerCase(),
+                );
 
-                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                    <span
-                      className={`${clubBadgeClass(false)} max-w-full truncate px-1.5 py-0.5 text-sm font-bold leading-none`}
-                    >
-                      {club.clubTag}
-                    </span>
+                // Ordered by best member, not club rank, so no ordinal here
+                return (
+                  <Link
+                    key={club.clubTag}
+                    to="/clubs/$clubTag"
+                    params={{ clubTag: club.clubTag }}
+                    title={officialClubName}
+                    className={tileClass}
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                      <span
+                        className={`${clubBadgeClass(!!officialClubName)} max-w-full truncate px-1.5 py-0.5 text-sm font-bold leading-none`}
+                      >
+                        {club.clubTag}
+                      </span>
 
-                    <span className="text-xs leading-none text-muted-foreground">
-                      Best #{club.bestRank.toLocaleString("en")} ·{" "}
-                      {club.members.toLocaleString("en")} in the top 10K
+                      <span className="text-xs leading-none text-muted-foreground">
+                        Top player #{club.bestRank.toLocaleString("en")} ·{" "}
+                        {club.members.toLocaleString("en")} in the top 10K
+                      </span>
                     </span>
-                  </span>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
       </div>
     </section>
   );

@@ -14,9 +14,11 @@ import {
 import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { SearchInput } from "@/components/SearchInput";
 import { SearchSkeletons } from "@/components/SearchSkeletons";
+import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFavorites } from "@/hooks/useFavorites";
+import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import {
   apiIdToWebId,
@@ -29,7 +31,11 @@ import {
   seasonOrder,
   webIdToApiId,
 } from "@/utils/leaderboards";
-import { type PlayerApiEntry, searchPlayers } from "@/utils/playerApi";
+import {
+  byRecency,
+  type PlayerApiEntry,
+  searchPlayers,
+} from "@/utils/playerApi";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -75,12 +81,16 @@ const namePlatformOptions = [
 
 const allPlatformIds = namePlatformOptions.map((f) => f.id as string);
 
+const filterActionClass =
+  "flex items-center px-2 py-1.5 text-sm font-medium transition-colors max-sm:min-h-11 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800";
+
 // Leaderboard and platform scoping now both happen server-side via the API's
 // `leaderboards`/`platforms` params, so this only needs to group and rank results.
 const buildResults = (entries: PlayerApiEntry[]): PlayerResult[] => {
   const playerMap = new Map<string, PlayerResult>();
 
-  for (const apiEntry of entries) {
+  // Newest rows first, so club and platform names come from the latest season
+  for (const apiEntry of entries.toSorted(byRecency)) {
     const webId = apiIdToWebId(apiEntry.leaderboardId);
     const lb = leaderboards[webId as LeaderboardId] as Leaderboard | undefined;
 
@@ -355,119 +365,121 @@ function RouteComponent() {
             maxLength={100}
           />
 
-          <div className="flex flex-wrap gap-2">
-            <ResponsivePopover
-              title="Leaderboards"
-              className="w-56 p-1.5"
-              trigger={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-fit gap-1.5 text-sm"
-                >
-                  <ListFilterIcon className="size-3.5" />
-
-                  {lbFilterLabel}
-
-                  <ChevronDownIcon className="size-3 text-neutral-400" />
-                </Button>
-              }
-            >
-              <div className="flex flex-col gap-0.5">
-                <div className="flex gap-0.5">
-                  <button
-                    onClick={handleSelectAll}
-                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base font-medium transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <div className="flex gap-2 sm:contents">
+              <ResponsivePopover
+                title="Leaderboards"
+                className="w-72 p-1.5"
+                trigger={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-w-0 flex-auto gap-1.5 text-sm sm:w-fit sm:flex-none"
                   >
-                    All
-                  </button>
+                    <ListFilterIcon className="size-3.5 max-sm:hidden" />
 
-                  <button
-                    onClick={handleClearAll}
-                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  >
-                    Reset
-                  </button>
-                </div>
+                    <span className="truncate">{lbFilterLabel}</span>
 
-                <div className="my-1 border-t" />
+                    <ChevronDownIcon className="size-3 text-neutral-400" />
+                  </Button>
+                }
+              >
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={handleSelectAll}
+                      className={filterActionClass}
+                    >
+                      All
+                    </button>
 
-                <div className="max-h-72 overflow-y-auto max-sm:max-h-none">
-                  {leaderboardsByGroup.map((group) => (
-                    <div key={group.label}>
-                      <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-400 max-sm:px-4 max-sm:pt-3">
-                        {group.label}
+                    <button
+                      onClick={handleClearAll}
+                      className={cn(filterActionClass, "text-neutral-500")}
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  <div className="my-1 border-t" />
+
+                  <div className="max-h-72 overflow-y-auto max-sm:max-h-none">
+                    {leaderboardsByGroup.map((group) => (
+                      <div key={group.label}>
+                        <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-400 max-sm:px-4 max-sm:pt-3">
+                          {group.label}
+                        </div>
+
+                        {group.items.map((lb) => (
+                          <label
+                            key={lb.id}
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                          >
+                            <Checkbox
+                              checked={selectedIds.has(lb.id)}
+                              onCheckedChange={(v) =>
+                                handleToggleLb(lb.id, Boolean(v))
+                              }
+                            />
+
+                            {shortLeaderboardName(lb)}
+                          </label>
+                        ))}
                       </div>
+                    ))}
+                  </div>
+                </div>
+              </ResponsivePopover>
 
-                      {group.items.map((lb) => (
-                        <label
-                          key={lb.id}
-                          className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                        >
-                          <Checkbox
-                            checked={selectedIds.has(lb.id)}
-                            onCheckedChange={(v) =>
-                              handleToggleLb(lb.id, Boolean(v))
-                            }
-                          />
+              <ResponsivePopover
+                title="Platforms"
+                className="w-40 p-1.5"
+                trigger={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-w-0 flex-auto gap-1.5 text-sm sm:w-fit sm:flex-none"
+                  >
+                    <ListFilterIcon className="size-3.5 max-sm:hidden" />
 
-                          {lb.name}
-                        </label>
-                      ))}
-                    </div>
+                    <span className="truncate">{platformFilterLabel}</span>
+
+                    <ChevronDownIcon className="size-3 text-neutral-400" />
+                  </Button>
+                }
+              >
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={handleSelectAllPlatforms}
+                      className={filterActionClass}
+                    >
+                      All
+                    </button>
+                  </div>
+
+                  <div className="my-1 border-t" />
+
+                  {namePlatformOptions.map((platform) => (
+                    <label
+                      key={platform.id}
+                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    >
+                      <Checkbox
+                        checked={selectedPlatforms.has(platform.id)}
+                        onCheckedChange={(v) =>
+                          handleTogglePlatform(platform.id, Boolean(v))
+                        }
+                      />
+
+                      {platform.label}
+                    </label>
                   ))}
                 </div>
-              </div>
-            </ResponsivePopover>
+              </ResponsivePopover>
+            </div>
 
-            <ResponsivePopover
-              title="Platforms"
-              className="w-40 p-1.5"
-              trigger={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-fit gap-1.5 text-sm"
-                >
-                  <ListFilterIcon className="size-3.5" />
-
-                  {platformFilterLabel}
-
-                  <ChevronDownIcon className="size-3 text-neutral-400" />
-                </Button>
-              }
-            >
-              <div className="flex flex-col gap-0.5">
-                <div className="flex gap-0.5">
-                  <button
-                    onClick={handleSelectAllPlatforms}
-                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  >
-                    Reset
-                  </button>
-                </div>
-
-                <div className="my-1 border-t" />
-
-                {namePlatformOptions.map((platform) => (
-                  <label
-                    key={platform.id}
-                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                  >
-                    <Checkbox
-                      checked={selectedPlatforms.has(platform.id)}
-                      onCheckedChange={(v) =>
-                        handleTogglePlatform(platform.id, Boolean(v))
-                      }
-                    />
-
-                    {platform.label}
-                  </label>
-                ))}
-              </div>
-            </ResponsivePopover>
-
-            <label className="flex h-9 w-fit cursor-pointer items-center gap-2 border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5">
+            <label className="flex h-9 cursor-pointer items-center gap-2 border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5 sm:w-fit">
               <Checkbox
                 checked={isExactMatch}
                 onCheckedChange={(v) => handleToggleExactMatch(Boolean(v))}
@@ -492,7 +504,7 @@ function RouteComponent() {
       {!query.isError && hasQuery && isLoading && <SearchSkeletons />}
 
       {!query.isError && hasQuery && !isLoading && results.length === 0 && (
-        <NoResultsState query={q!} />
+        <NoResultsState query={q!} allLeaderboards={isAllSelected} />
       )}
 
       {!query.isError && hasQuery && !isLoading && results.length > 0 && (
@@ -529,15 +541,21 @@ const EmptyState = ({ tooShort }: { tooShort?: boolean }) => (
   </div>
 );
 
-const NoResultsState = ({ query }: { query: string }) => (
+const NoResultsState = ({
+  query,
+  allLeaderboards,
+}: {
+  query: string;
+  allLeaderboards: boolean;
+}) => (
   <NoMatch
     eyebrow={<>Search: &ldquo;{query}&rdquo;</>}
     title="Nobody by that name"
     tips={[
       "Try a shorter search term.",
       "Check your spelling. Names are case-insensitive.",
-      "Widen the leaderboard filter to search more data.",
+      !allLeaderboards && "Widen the leaderboard filter to search more data.",
       "The player may not be in the top 10K of any searched leaderboard.",
-    ]}
+    ].filter(Boolean)}
   />
 );

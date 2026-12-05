@@ -402,6 +402,7 @@ export const LeaderboardStatsPanel = ({
       value: average((u) => u.fame ?? u.rankScore ?? 0).toLocaleString("en", {
         maximumFractionDigits: 0,
       }),
+      sub: "Across every ranked player",
     });
   }
 
@@ -413,6 +414,7 @@ export const LeaderboardStatsPanel = ({
         currency: "USD",
         maximumFractionDigits: 0,
       }),
+      sub: "Across every ranked player",
     });
   }
 
@@ -423,12 +425,14 @@ export const LeaderboardStatsPanel = ({
         value: average((u) => u.xp ?? 0).toLocaleString("en", {
           maximumFractionDigits: 0,
         }),
+        sub: "Across every ranked player",
       },
       {
         label: "Average level",
         value: average((u) => u.level ?? 0).toLocaleString("en", {
           maximumFractionDigits: 0,
         }),
+        sub: "Across every ranked player",
       },
     );
   }
@@ -690,11 +694,16 @@ const MoversList = ({
               title={user.name}
               className="flex min-w-0 flex-1 items-baseline gap-0.5 transition-colors hover:text-brand-red"
             >
-              <span className="truncate font-bold">{name}</span>
-
-              <span className="shrink-0 text-xs text-muted-foreground">
-                #{tag}
+              {/* The tag gives way before the name on narrow screens */}
+              <span className="max-w-full shrink-0 truncate font-bold">
+                {name}
               </span>
+
+              {tag && (
+                <span className="min-w-0 truncate text-xs text-muted-foreground">
+                  #{tag}
+                </span>
+              )}
             </Link>
 
             <span

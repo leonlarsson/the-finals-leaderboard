@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
 import { clubBadgeClass } from "@/utils/clubBadge";
@@ -9,11 +10,13 @@ export const ClubsMobileList = ({
   isLoading,
   skeletonRows,
   valueLabel,
+  emptyState,
 }: {
   clubs: Club[];
   isLoading: boolean;
   skeletonRows: number;
   valueLabel: string;
+  emptyState: ReactNode;
 }) => {
   const navigate = useNavigate({ from: "/" });
 
@@ -34,7 +37,9 @@ export const ClubsMobileList = ({
             key={i}
             className="flex h-[60px] animate-pulse items-center gap-3 border-b px-1"
           >
-            <div className="h-6 w-8 bg-muted" />
+            <div className="w-12 shrink-0">
+              <div className="h-6 w-8 bg-muted" />
+            </div>
 
             <div className="flex flex-1 flex-col gap-2">
               <div className="h-4 w-16 bg-muted" />
@@ -51,9 +56,7 @@ export const ClubsMobileList = ({
 
   if (clubs.length === 0) {
     return (
-      <p className="border-y py-8 text-center text-sm text-muted-foreground">
-        No results.
-      </p>
+      <div className="border-y py-8 text-center text-sm">{emptyState}</div>
     );
   }
 
@@ -66,9 +69,10 @@ export const ClubsMobileList = ({
         >
           <span
             className={cn(
-              "w-11 shrink-0 text-[22px] font-[850] italic leading-none tracking-[-0.04em]",
+              "w-12 shrink-0 text-[22px] font-[850] italic leading-none tracking-[-0.04em]",
               club.rank <= 3 && "text-brand-red",
               club.rank >= 1000 && "text-lg",
+              club.rank >= 10_000 && "text-sm",
             )}
           >
             {club.rank.toLocaleString("en")}

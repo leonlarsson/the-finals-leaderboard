@@ -20,10 +20,12 @@ export type ClubResult = ClubApiClub & { bestRank: number };
 
 export const ClubResultCard = ({
   club,
+  officialClubName,
   isFavorited,
   onToggleFavorite,
 }: {
   club: ClubResult;
+  officialClubName?: string;
   isFavorited?: boolean;
   onToggleFavorite?: () => void;
 }) => {
@@ -43,10 +45,11 @@ export const ClubResultCard = ({
           <Link
             to="/clubs/$clubTag"
             params={{ clubTag: club.clubTag }}
+            title={officialClubName}
             className="w-fit max-w-full"
           >
             <span
-              className={`${clubBadgeClass(false)} block truncate px-2 py-1 text-lg font-[850] leading-none`}
+              className={`${clubBadgeClass(!!officialClubName)} block truncate px-2 py-1 text-lg font-[850] leading-none`}
             >
               {club.clubTag}
             </span>

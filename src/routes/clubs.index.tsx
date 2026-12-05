@@ -11,9 +11,11 @@ import { PageWrapper } from "@/components/PageWrapper";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { SearchInput } from "@/components/SearchInput";
 import { SearchSkeletons } from "@/components/SearchSkeletons";
+import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
+import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { type ClubApiClub, searchClubs } from "@/utils/clubApi";
 import {
   defaultLeaderboardId,
@@ -61,21 +63,29 @@ const defaultLbIds = leaderboardIdsToPrefetch.filter((id) =>
   clubLeaderboards.some((lb) => lb.id === id),
 ) as string[];
 
-const buildResults = (clubs: ClubApiClub[]): ClubResult[] =>
-  clubs
+const buildResults = (clubs: ClubApiClub[], query: string): ClubResult[] => {
+  const tag = query.trim().toLowerCase();
+  const isExact = (club: ClubApiClub) => club.clubTag.toLowerCase() === tag;
+
+  return clubs
     .map((club) => ({
       ...club,
       bestRank: club.leaderboards.length
         ? Math.min(...club.leaderboards.map((lb) => lb.clubRank))
         : Infinity,
     }))
-    .sort((a, b) => a.bestRank - b.bestRank)
+    .sort(
+      (a, b) =>
+        Number(isExact(b)) - Number(isExact(a)) || a.bestRank - b.bestRank,
+    )
     .slice(0, 50);
+};
 
 function RouteComponent() {
   const { q, lbs: lbsParam, all, exactMatch } = Route.useSearch();
   const navigate = useNavigate();
   const { isClubFavorite, toggleClubFavorite } = useClubFavorites();
+  const { officialClubNames } = useCurrentStandings();
 
   const isAllSelected = Boolean(all);
   const isDefault = !lbsParam && !all;
@@ -202,8 +212,8 @@ function RouteComponent() {
   const isLoading = hasQuery && query.isLoading;
   const results = useMemo(
     () =>
-      hasQuery && !isLoading && query.data ? buildResults(query.data) : [],
-    [hasQuery, isLoading, query.data],
+      hasQuery && !isLoading && query.data ? buildResults(query.data, q!) : [],
+    [hasQuery, isLoading, query.data, q],
   );
 
   const isCapped = results.length === 50;
@@ -223,11 +233,7 @@ function RouteComponent() {
         <div className="flex flex-col gap-2">
           <SearchInput
             initialValue={q ?? ""}
-            placeholder={
-              isExactMatch
-                ? "Search clubs... (exact match)"
-                : "Search clubs... (partial match)"
-            }
+            placeholder="Search club tags..."
             onSubmit={handleSubmit}
             maxLength={100}
           />
@@ -235,12 +241,12 @@ function RouteComponent() {
           <div className="flex flex-wrap gap-2">
             <ResponsivePopover
               title="Leaderboards"
-              className="w-56 p-1.5"
+              className="w-64 p-1.5"
               trigger={
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-fit gap-1.5 text-sm"
+                  className="w-fit gap-1.5 text-sm max-sm:flex-1"
                 >
                   <ListFilterIcon className="size-3.5" />
 
@@ -288,7 +294,7 @@ function RouteComponent() {
                             }
                           />
 
-                          {lb.name}
+                          {shortLeaderboardName(lb)}
                         </label>
                       ))}
                     </div>
@@ -297,7 +303,7 @@ function RouteComponent() {
               </div>
             </ResponsivePopover>
 
-            <label className="flex h-9 w-fit cursor-pointer items-center gap-2 border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5">
+            <label className="flex h-9 w-fit cursor-pointer items-center gap-2 whitespace-nowrap border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5 max-sm:flex-1 max-sm:justify-center">
               <Checkbox
                 checked={isExactMatch}
                 onCheckedChange={(v) => handleToggleExactMatch(Boolean(v))}
@@ -337,6 +343,9 @@ function RouteComponent() {
             <ClubResultCard
               key={club.clubTag.toLowerCase()}
               club={club}
+              officialClubName={officialClubNames.get(
+                club.clubTag.toLowerCase(),
+              )}
               isFavorited={isClubFavorite(club.clubTag)}
               onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
             />

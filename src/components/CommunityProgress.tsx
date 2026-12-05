@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { CommunityEvent } from "@/utils/communityEvents";
 
 type Props = {
@@ -6,23 +6,23 @@ type Props = {
 };
 
 const CommunityProgress = ({ eventData }: Props) => {
-  if (!eventData) return null;
-
   const { data, isError } = useQuery({
-    queryKey: ["community-event", eventData.name],
-    queryFn: async () => {
-      const data = await eventData.fetchData();
+    queryKey: ["community-event", eventData?.name],
+    queryFn: eventData
+      ? async () => {
+          const data = await eventData.fetchData();
 
-      return {
-        goal: data.progress.goal,
-        current: Math.min(data.progress.current, eventData.initialGoal),
-      };
-    },
+          return {
+            goal: data.progress.goal,
+            current: Math.min(data.progress.current, eventData.initialGoal),
+          };
+        }
+      : skipToken,
     refetchInterval: 60_000,
-    initialData: { goal: eventData.initialGoal, current: 0 },
+    initialData: { goal: eventData?.initialGoal ?? 0, current: 0 },
   });
 
-  if (isError) return null;
+  if (!eventData || isError) return null;
 
   return (
     <div className="border-t border-white/10 bg-ink text-white">
