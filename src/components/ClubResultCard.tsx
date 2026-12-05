@@ -1,10 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { UsersRoundIcon } from "lucide-react";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
+import {
+  AppearanceChipBody,
+  appearanceChipClass,
+  ResultCardShell,
+  SeasonAppearances,
+} from "@/components/SeasonAppearances";
 import { panels } from "@/types";
-import type { ClubApiClub, ClubApiLeaderboardEntry } from "@/utils/clubApi";
+import type { ClubApiClub } from "@/utils/clubApi";
+import { clubBadgeClass } from "@/utils/clubBadge";
 import {
   apiIdToWebId,
+  Leaderboard,
   LeaderboardId,
   leaderboards,
 } from "@/utils/leaderboards";
@@ -13,73 +20,83 @@ export type ClubResult = ClubApiClub & { bestRank: number };
 
 export const ClubResultCard = ({
   club,
+  officialClubName,
   isFavorited,
   onToggleFavorite,
 }: {
   club: ClubResult;
+  officialClubName?: string;
   isFavorited?: boolean;
   onToggleFavorite?: () => void;
-}) => (
-  <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-    <div className="flex items-center justify-between gap-2">
-      <Link
-        to="/clubs/$clubTag"
-        params={{ clubTag: club.clubTag }}
-        className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
-      >
-        <UsersRoundIcon className="size-4 shrink-0 text-neutral-400" />
-        <span>[{club.clubTag}]</span>
-      </Link>
+}) => {
+  const appearances = club.leaderboards.flatMap((entry) => {
+    const lb = leaderboards[
+      apiIdToWebId(entry.leaderboardId) as LeaderboardId
+    ] as Leaderboard | undefined;
 
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="text-sm text-neutral-500">
-          {club.members.length.toLocaleString("en")}{" "}
-          {club.members.length === 1 ? "member" : "members"} in top 10K
-        </span>
-        {onToggleFavorite && (
+    return lb ? [{ lb, rank: entry.clubRank }] : [];
+  });
+
+  return (
+    <ResultCardShell
+      bestRank={club.bestRank}
+      header={
+        <>
+          <Link
+            to="/clubs/$clubTag"
+            params={{ clubTag: club.clubTag }}
+            title={officialClubName}
+            className="w-fit max-w-full"
+          >
+            <span
+              className={`${clubBadgeClass(!!officialClubName)} block truncate px-2 py-1 text-lg font-[850] leading-none`}
+            >
+              {club.clubTag}
+            </span>
+          </Link>
+
+          <span className="text-xs text-muted-foreground">
+            {club.members.length.toLocaleString("en")}{" "}
+            {club.members.length === 1 ? "member" : "members"} in the top 10K
+          </span>
+        </>
+      }
+      actions={
+        onToggleFavorite && (
           <FavoriteStarButton
             favorited={!!isFavorited}
             onToggle={onToggleFavorite}
+            size="size-5"
           />
-        )}
-      </div>
-    </div>
-
-    <div className="mt-3 flex flex-wrap gap-1.5">
-      {/* Already sorted from API */}
-      {club.leaderboards.map((lb) => (
-        <LeaderboardBadge
-          key={lb.leaderboardId}
-          lb={lb}
-          clubTag={club.clubTag}
-        />
-      ))}
-    </div>
-  </div>
-);
-
-const LeaderboardBadge = ({
-  lb,
-  clubTag,
-}: {
-  lb: ClubApiLeaderboardEntry;
-  clubTag: string;
-}) => {
-  const webId = apiIdToWebId(lb.leaderboardId);
-  const lbName = leaderboards[webId as LeaderboardId]?.name ?? lb.leaderboardId;
-
-  return (
-    <Link
-      to="/"
-      search={{
-        lb: webId as LeaderboardId,
-        panel: panels.CLUBS,
-        clubTag: `exactCt:${clubTag}`,
-      }}
-      className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs transition-colors hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-600 dark:hover:bg-neutral-800"
+        )
+      }
     >
-      <span className="text-neutral-500">{lbName}</span>
-      <span className="font-semibold">#{lb.clubRank.toLocaleString("en")}</span>
-    </Link>
+      {appearances.length > 0 ? (
+        <SeasonAppearances
+          items={appearances}
+          getLeaderboard={(a) => a.lb}
+          getRank={(a) => a.rank}
+          renderChip={({ lb, rank }) => (
+            <Link
+              key={lb.id}
+              to="/"
+              search={{
+                lb: lb.id as LeaderboardId,
+                panel: panels.CLUBS,
+                clubTag: `exactCt:${club.clubTag}`,
+              }}
+              title={lb.name}
+              className={appearanceChipClass}
+            >
+              <AppearanceChipBody lb={lb} rank={rank} />
+            </Link>
+          )}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Not on any club leaderboard.
+        </p>
+      )}
+    </ResultCardShell>
   );
 };

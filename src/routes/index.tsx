@@ -1,13 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  BarChartIcon,
-  ExternalLinkIcon,
-  HomeIcon,
+  ArrowRightIcon,
   Loader2Icon,
   RefreshCwIcon,
   StarIcon,
-  TrophyIcon,
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react";
@@ -22,16 +19,14 @@ import {
 } from "@/components/icons";
 import { LeaderboardCombobox } from "@/components/LeaderboardCombobox";
 import BasicLink from "@/components/Link";
+import { ShowBand } from "@/components/PageWrapper";
+import { Podium } from "@/components/Podium";
 import { ClubsStatsPanel } from "@/components/panels/ClubsStatsPanel";
 import { LeaderboardStatsPanel } from "@/components/panels/LeaderboardStatsPanel";
+import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { LeaderboardDataTable } from "@/components/tables/LeaderboardDataTable";
 import { getLeaderboardTableColumns } from "@/components/tables/LeaderboardDataTableColumns";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -50,6 +45,7 @@ import {
   LeaderboardId,
   leaderboardIdsToPrefetch,
   leaderboards,
+  splitLeaderboardName,
 } from "@/utils/leaderboards";
 import { HOUR, MINUTE } from "@/utils/time";
 
@@ -89,6 +85,7 @@ function RouteComponent() {
       leagues,
     }),
   });
+
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const { favorites, toggleFavorite } = useFavorites();
@@ -101,6 +98,7 @@ function RouteComponent() {
 
   useEffect(() => {
     document.title = `${leaderboard.name} · Enhanced Leaderboard – THE FINALS`;
+
     return () => {
       document.title = "Enhanced Leaderboard – THE FINALS";
     };
@@ -148,6 +146,7 @@ function RouteComponent() {
   // Performs cleanup of search params based on the new leaderboard
   const setLeaderboard = (newLeaderboardId: LeaderboardId) => {
     const newLeaderboard = leaderboards[newLeaderboardId];
+
     // If new leaderboard doesn't support the current panel, set panel to leaderboard
     navigate({
       search: (prev) => ({
@@ -191,6 +190,7 @@ function RouteComponent() {
             <span className="hidden items-center gap-1 min-[400px]:flex">
               {leaderboardToRender.tabIcon} {leaderboardToRender.name}
             </span>
+
             <span className="flex items-center gap-1 min-[400px]:hidden">
               {leaderboardToRender.tabIcon} {leaderboardToRender.nameShort}
             </span>
@@ -208,414 +208,445 @@ function RouteComponent() {
 
   const loadingOrRefetching = isLoading || isRefetching;
 
+  const updatedLabel =
+    dataUpdatedAt === 0
+      ? "never"
+      : Date.now() - dataUpdatedAt < MINUTE
+        ? "just now"
+        : Date.now() - dataUpdatedAt < HOUR
+          ? `${Math.floor((Date.now() - dataUpdatedAt) / MINUTE)}m ago`
+          : `${Math.floor((Date.now() - dataUpdatedAt) / HOUR)}h ago`;
+
+  const refreshAll = () =>
+    queryClient.invalidateQueries({
+      predicate: (query) => query.queryKey[0] !== "notice",
+    });
+
+  // The open panel stays enabled during a refresh so it keeps its active look
+  const isPanelDisabled = (panel: string, feature?: LeaderboardFeature) =>
+    panel !== panelParam &&
+    (loadingOrRefetching ||
+      (feature !== undefined && !leaderboard.features.includes(feature)));
+
+  const panelTabClass =
+    "h-12 px-3 text-sm font-bold uppercase text-white/80 after:hidden max-[380px]:px-2 sm:px-5 sm:text-[15px] hover:bg-black/10 hover:text-white disabled:opacity-40 data-[state=active]:bg-background data-[state=active]:text-foreground";
+
   return (
-    <div className="mb-1 mt-4 flex flex-col gap-5">
-      <div className="flex flex-wrap gap-2">
-        <div className="block w-full min-[400px]:hidden">
-          Leaderboard: <span className="font-medium">{leaderboard.name}</span>
-        </div>
-
-        {/* Leaderboards in groups tabGroup1, tabGroup2 */}
-        {Object.values(leaderboards).filter(
-          (x) =>
-            // @ts-ignore This may not exist at the moment, but it can
-            x.enabled && (x.group === "tabGroup1" || x.group === "tabGroup2"),
-        ).length > 0 && (
-          <Tabs
-            className="flex select-none flex-wrap gap-2"
-            value={lbParam}
-            onValueChange={(e) =>
-              navigate({
-                params: { leaderboard: e },
-              })
-            }
-          >
-            {renderTabsListByGroup("tabGroup1")}
-            {renderTabsListByGroup("tabGroup2")}
-          </Tabs>
-        )}
-
-        {/* Leaderboards in groups select1, select2 */}
-        {(["select1", "select2"] as const).map((group) => {
-          if (
-            Object.values(leaderboards).filter(
-              (x) => x.group === group && x.enabled,
-            ).length === 0
-          ) {
-            return null;
-          }
-
-          return (
-            <LeaderboardCombobox
-              key={group}
-              group={group}
-              currentLeaderboard={leaderboard}
-              onSelect={setLeaderboard}
-              onHoverItem={(leaderboardId) => prefetchData({ leaderboardId })}
-            />
-          );
-        })}
-
-        {/* LEADERBOARD PLATFORM */}
-        {leaderboard.features.includes("platformSelection") && (
-          <Tabs
-            className="select-none"
-            defaultValue={platformParam}
-            onValueChange={(newPlatform) => {
-              navigate({
-                search: (prev) => ({
-                  ...prev,
-                  platform:
-                    newPlatform === "crossplay"
-                      ? undefined
-                      : (newPlatform as "crossplay" | "steam" | "psn" | "xbox"),
-                }),
-              });
-            }}
-          >
-            <TabsList className="h-9">
-              {[
-                {
-                  leaderboardPlatform: platforms.CROSSPLAY,
-                  title: "Crossplay",
-                  icon: <CrossplayIcon className="inline size-[18px]" />,
-                },
-                {
-                  leaderboardPlatform: platforms.STEAM,
-                  title: "Steam",
-                  icon: <SteamIcon className="inline size-[18px]" />,
-                },
-                {
-                  leaderboardPlatform: platforms.XBOX,
-                  title: "Xbox",
-                  icon: <XboxIcon className="inline size-[18px]" />,
-                },
-                {
-                  leaderboardPlatform: platforms.PSN,
-                  title: "PlayStation",
-                  icon: <PlayStationIcon className="inline size-[18px]" />,
-                },
-              ].map(({ leaderboardPlatform: value, icon }) => (
-                <TabsTrigger
-                  // className="h-full w-8 p-0"
-                  key={value}
-                  value={value}
-                  onPointerEnter={() => prefetchData({ platform: value })}
-                >
-                  {icon}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        )}
-
-        {/* Player Search */}
-        <Button
-          size="sm"
-          variant="outline"
-          className="select-none gap-1.5"
-          asChild
-        >
-          <Link to="/players">
-            <UserRoundIcon className="size-4" />
-            <span className="hidden min-[400px]:block">Players</span>
-          </Link>
-        </Button>
-
-        {/* Club Search */}
-        <Button
-          size="sm"
-          variant="outline"
-          className="select-none gap-1.5"
-          asChild
-        >
-          <Link to="/clubs">
-            <UsersRoundIcon className="size-4" />
-            <span className="hidden min-[400px]:block">Clubs</span>
-          </Link>
-        </Button>
-
-        {/* Favorites popover */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button size="sm" variant="outline" className="select-none gap-1.5">
-              <StarIcon className="size-4" />
-              <span className="hidden min-[400px]:block">Favorites</span>
-              {(favorites.length > 0 || clubFavorites.length > 0) && (
-                <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-xs font-medium leading-none dark:bg-neutral-700">
-                  {favorites.length + clubFavorites.length}
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-64 p-2 font-saira">
-            {favorites.length === 0 && clubFavorites.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-neutral-500">
-                No favorites yet. Open a player or club profile and click{" "}
-                <StarIcon className="inline size-3" /> to save them here.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-0.5">
-                {favorites.length > 0 && (
-                  <>
-                    <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                      Saved Players
-                    </p>
-                    {favorites.map((name) => (
-                      <div
-                        key={name}
-                        className="flex items-center justify-between gap-1 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                      >
-                        <Link
-                          to="/players/$playerName"
-                          params={{ playerName: name }}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-sm"
-                        >
-                          <UserRoundIcon className="size-3.5 shrink-0 text-neutral-400" />
-                          <span className="truncate">{name}</span>
-                        </Link>
-                        <FavoriteStarButton
-                          favorited
-                          onToggle={() => toggleFavorite(name)}
-                          size="size-3.5"
-                        />
-                      </div>
-                    ))}
-                  </>
-                )}
-                {clubFavorites.length > 0 && (
-                  <>
-                    <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                      Saved Clubs
-                    </p>
-                    {clubFavorites.map((tag) => (
-                      <div
-                        key={tag}
-                        className="flex items-center justify-between gap-1 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                      >
-                        <Link
-                          to="/clubs/$clubTag"
-                          params={{ clubTag: tag }}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-sm"
-                        >
-                          <UsersRoundIcon className="size-3.5 shrink-0 text-neutral-400" />
-                          <span className="truncate">[{tag}]</span>
-                        </Link>
-                        <FavoriteStarButton
-                          favorited
-                          onToggle={() => toggleClubFavorite(tag)}
-                          size="size-3.5"
-                        />
-                      </div>
-                    ))}
-                  </>
-                )}
-                <div className="mt-1 border-t border-neutral-200 pt-1 dark:border-neutral-700">
-                  <Link
-                    to="/favorites"
-                    className="flex items-center gap-1.5 rounded px-2 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
-                  >
-                    <ExternalLinkIcon className="size-3.5" />
-                    View dashboard
-                  </Link>
-                </div>
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
-
-        <TooltipProvider disableHoverableContent>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="sm"
-                variant="outline"
+    <>
+      <ShowBand
+        className="pt-6"
+        bottom={
+          !isError && (
+            <div className="mt-6 flex items-end justify-between gap-x-2">
+              <Tabs
                 className="select-none"
-                onClick={() =>
-                  queryClient.invalidateQueries({
-                    predicate: (query) => query.queryKey[0] !== "notice",
-                  })
-                }
-                disabled={loadingOrRefetching}
+                value={panelParam}
+                onValueChange={(tab) => {
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      panel: tab === panels.LEADERBOARD ? undefined : tab,
+                    }),
+                  });
+                }}
               >
-                <span className="hidden min-[400px]:block">Refresh</span>
+                <TabsList className="h-12">
+                  <TabsTrigger
+                    value={panels.LEADERBOARD}
+                    className={panelTabClass}
+                    disabled={isPanelDisabled(panels.LEADERBOARD)}
+                  >
+                    Standings
+                  </TabsTrigger>
 
-                <RefreshCwIcon
-                  className={cn(
-                    "size-4",
-                    loadingOrRefetching && "animate-spin",
+                  <TabsTrigger
+                    value={panels.STATS}
+                    className={panelTabClass}
+                    disabled={isPanelDisabled(panels.STATS, "statsPanel")}
+                  >
+                    Stats
+                  </TabsTrigger>
+
+                  <TabsTrigger
+                    value={panels.CLUBS}
+                    className={panelTabClass}
+                    disabled={isPanelDisabled(panels.CLUBS, "clubsPanel")}
+                  >
+                    Clubs
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+
+              <div className="flex h-12 shrink-0 items-center text-sm text-white/80">
+                <span className="mr-2 hidden items-center gap-1.5 sm:flex">
+                  {loadingOrRefetching ? (
+                    <>
+                      <Loader2Icon className="size-3.5 animate-spin" />
+                      Updating
+                    </>
+                  ) : (
+                    `Updated ${updatedLabel}`
                   )}
-                />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Refresh data.</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+                </span>
 
-      {isError &&
-        (() => {
-          const githubLink = new URL(
-            "https://github.com/leonlarsson/the-finals-leaderboard/issues/new",
-          );
-          githubLink.searchParams.set(
-            "title",
-            error.message || "Error encountered",
-          );
-          githubLink.searchParams.set(
-            "body",
-            error.stack
-              ? `I encountered the following error on ${location.href}\n\`\`\`\n${error.stack}\n\`\`\``
-              : "I encountered an error.",
-          );
+                <ResponsivePopover
+                  title="Favorites"
+                  align="end"
+                  className="w-72 p-0"
+                  trigger={
+                    <button
+                      className="flex h-9 items-center gap-1.5 px-2.5 font-semibold uppercase text-white transition-colors hover:bg-black/15 max-[380px]:px-2"
+                      title="Favorites"
+                    >
+                      <StarIcon className="size-4" />
 
-          return (
-            <div className="flex flex-col items-start gap-3">
-              <span className="text-lg font-medium text-red-500">
-                Failed to load data
-              </span>
-              <p className="text-neutral-600 dark:text-neutral-400">
-                An error happened. Please contact the developer on{" "}
-                <BasicLink href="https://x.com/mozzyfx">Twitter</BasicLink> or{" "}
-                <BasicLink href={githubLink.href}>
-                  file an issue on GitHub
-                </BasicLink>{" "}
-                if this error persists.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  queryClient.invalidateQueries({
-                    predicate: (query) => query.queryKey[0] !== "notice",
-                  })
+                      {favorites.length + clubFavorites.length > 0 &&
+                        favorites.length + clubFavorites.length}
+                    </button>
+                  }
+                >
+                  <FavoritesList
+                    favorites={favorites}
+                    clubFavorites={clubFavorites}
+                    toggleFavorite={toggleFavorite}
+                    toggleClubFavorite={toggleClubFavorite}
+                  />
+                </ResponsivePopover>
+
+                <TooltipProvider disableHoverableContent>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        className="flex h-9 items-center px-2.5 text-white transition-colors hover:bg-black/15 disabled:opacity-50 max-[380px]:px-2"
+                        onClick={refreshAll}
+                        disabled={loadingOrRefetching}
+                        aria-label="Refresh"
+                      >
+                        <RefreshCwIcon
+                          className={cn(
+                            "size-4",
+                            loadingOrRefetching && "animate-spin",
+                          )}
+                        />
+                      </button>
+                    </TooltipTrigger>
+
+                    <TooltipContent>Fetch the latest standings.</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            </div>
+          )
+        }
+      >
+        <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <h1 className="tf-headline text-balance text-[clamp(2.5rem,5.5vw,4.75rem)]">
+              {splitLeaderboardName(leaderboard.name).title}
+            </h1>
+
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              {/* Leaderboards in groups tabGroup1, tabGroup2 */}
+              {Object.values(leaderboards).filter(
+                (x) =>
+                  // @ts-ignore This may not exist at the moment, but it can
+                  x.enabled &&
+                  // @ts-ignore This may not exist at the moment, but it can
+                  (x.group === "tabGroup1" || x.group === "tabGroup2"),
+              ).length > 0 && (
+                <Tabs
+                  className="col-span-2 flex select-none flex-wrap gap-2"
+                  value={lbParam}
+                  onValueChange={(e) =>
+                    navigate({
+                      params: { leaderboard: e },
+                    })
+                  }
+                >
+                  {renderTabsListByGroup("tabGroup1")}
+
+                  {renderTabsListByGroup("tabGroup2")}
+                </Tabs>
+              )}
+
+              {/* Leaderboards in groups select1, select2 */}
+              {(["select1", "select2"] as const).map((group) => {
+                if (
+                  Object.values(leaderboards).filter(
+                    (x) => x.group === group && x.enabled,
+                  ).length === 0
+                ) {
+                  return null;
                 }
-              >
-                Try again
-              </Button>
-              {error && (
-                <details className="w-full">
-                  <summary className="cursor-pointer text-sm font-medium text-neutral-500">
-                    Error details
-                  </summary>
-                  <pre className="mt-2 overflow-x-auto rounded bg-neutral-100 p-2 text-xs dark:bg-neutral-900">
-                    {error.stack}
-                  </pre>
-                </details>
+
+                return (
+                  <LeaderboardCombobox
+                    key={group}
+                    group={group}
+                    currentLeaderboard={leaderboard}
+                    onSelect={setLeaderboard}
+                    onHoverItem={(leaderboardId) =>
+                      prefetchData({ leaderboardId })
+                    }
+                    onBand
+                  />
+                );
+              })}
+
+              {/* LEADERBOARD PLATFORM */}
+              {leaderboard.features.includes("platformSelection") && (
+                <Tabs
+                  className="col-span-2 select-none"
+                  defaultValue={platformParam}
+                  onValueChange={(newPlatform) => {
+                    navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        platform:
+                          newPlatform === "crossplay"
+                            ? undefined
+                            : (newPlatform as
+                                | "crossplay"
+                                | "steam"
+                                | "psn"
+                                | "xbox"),
+                      }),
+                    });
+                  }}
+                >
+                  <TabsList className="h-10 border border-white/55">
+                    {[
+                      {
+                        leaderboardPlatform: platforms.CROSSPLAY,
+                        title: "Crossplay",
+                        icon: <CrossplayIcon className="inline size-[18px]" />,
+                      },
+                      {
+                        leaderboardPlatform: platforms.STEAM,
+                        title: "Steam",
+                        icon: <SteamIcon className="inline size-[18px]" />,
+                      },
+                      {
+                        leaderboardPlatform: platforms.XBOX,
+                        title: "Xbox",
+                        icon: <XboxIcon className="inline size-[18px]" />,
+                      },
+                      {
+                        leaderboardPlatform: platforms.PSN,
+                        title: "PlayStation",
+                        icon: (
+                          <PlayStationIcon className="inline size-[18px]" />
+                        ),
+                      },
+                    ].map(({ leaderboardPlatform: value, title, icon }) => (
+                      <TabsTrigger
+                        key={value}
+                        value={value}
+                        title={title}
+                        className="w-10 px-0 text-white/80 after:hidden hover:text-white data-[state=active]:bg-white data-[state=active]:text-brand-red"
+                        onPointerEnter={() => prefetchData({ platform: value })}
+                      >
+                        {icon}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
               )}
             </div>
-          );
-        })()}
+          </div>
 
-      {/* Panel selector and panels */}
-      {!isError && (
-        <div className="space-y-3">
-          <Tabs
-            className="select-none"
-            value={panelParam}
-            onValueChange={(tab) => {
-              navigate({
-                search: (prev) => ({
-                  ...prev,
-                  panel: tab === panels.LEADERBOARD ? undefined : tab,
-                }),
-              });
-            }}
-          >
-            <TabsList>
-              <TabsTrigger
-                value={panels.LEADERBOARD}
-                disabled={loadingOrRefetching}
-              >
-                <TrophyIcon className="mr-2 inline size-5" />
-                Leaderboard
-              </TabsTrigger>
-
-              <TabsTrigger
-                value={panels.STATS}
-                disabled={
-                  loadingOrRefetching ||
-                  !leaderboard.features.includes("statsPanel")
-                }
-              >
-                <BarChartIcon className="mr-2 inline size-5" />
-                Stats
-              </TabsTrigger>
-              <TabsTrigger
-                value={panels.CLUBS}
-                disabled={
-                  loadingOrRefetching ||
-                  !leaderboard.features.includes("clubsPanel")
-                }
-              >
-                <HomeIcon className="mr-2 inline size-5" />
-                Clubs
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          {panelParam === panels.LEADERBOARD && (
-            <LeaderboardDataTable
-              key={lbParam}
-              leaderboardId={lbParam}
-              queryState={{ isLoading, isRefetching }}
-              columns={columns}
-              data={data ?? []}
-              initialNameFilter={nameParam}
-              initialLeagues={leaguesParam}
-            />
-          )}
-
-          {panelParam === panels.STATS && (
-            <LeaderboardStatsPanel
-              leaderboardVersion={lbParam}
-              platform={platformParam}
-              users={data ?? []}
-            />
-          )}
-
-          {panelParam === panels.CLUBS && (
-            <ClubsStatsPanel
-              leaderboardVersion={lbParam}
-              platform={platformParam}
-              users={data ?? []}
-              isLoading={isLoading}
-              isRefetching={isRefetching}
-            />
+          {!isError && (
+            <div className="max-md:hidden">
+              <Podium
+                users={data ?? []}
+                leaderboard={leaderboard}
+                isLoading={isLoading}
+              />
+            </div>
           )}
         </div>
-      )}
+      </ShowBand>
 
-      <div className="mt-10 flex items-center gap-2 text-sm text-neutral-500">
-        {loadingOrRefetching ? (
-          <>
-            <Loader2Icon className="size-4 animate-spin" />
-            <span>Updating...</span>
-          </>
-        ) : isError ? (
-          <>
-            <span className="size-2 rounded-full bg-red-500" />
-            <span>Error loading data</span>
-          </>
-        ) : (
-          <>
-            <span className="size-2 rounded-full bg-green-500" />
-            <span>
-              Live · Updated{" "}
-              {dataUpdatedAt === 0
-                ? "never"
-                : Date.now() - dataUpdatedAt < MINUTE
-                  ? "just now"
-                  : Date.now() - dataUpdatedAt < HOUR
-                    ? `${Math.floor((Date.now() - dataUpdatedAt) / MINUTE)}m ago`
-                    : `${Math.floor((Date.now() - dataUpdatedAt) / HOUR)}h ago`}
-            </span>
-          </>
+      <div className="container pt-8 max-sm:px-4">
+        {isError &&
+          (() => {
+            const githubLink = new URL(
+              "https://github.com/leonlarsson/the-finals-leaderboard/issues/new",
+            );
+
+            githubLink.searchParams.set(
+              "title",
+              error.message || "Error encountered",
+            );
+
+            githubLink.searchParams.set(
+              "body",
+              error.stack
+                ? `I encountered the following error on ${location.href}\n\`\`\`\n${error.stack}\n\`\`\``
+                : "I encountered an error.",
+            );
+
+            return (
+              <div className="flex flex-col items-start gap-4">
+                <span className="tf-title text-3xl">Failed to load data</span>
+
+                <p className="max-w-prose text-muted-foreground">
+                  Please contact the developer on{" "}
+                  <BasicLink href="https://x.com/mozzyfx">X</BasicLink> or{" "}
+                  <BasicLink href={githubLink.href}>
+                    file an issue on GitHub
+                  </BasicLink>{" "}
+                  if this keeps happening.
+                </p>
+
+                <Button size="sm" onClick={refreshAll}>
+                  Try again
+                </Button>
+
+                {error && (
+                  <details className="w-full">
+                    <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+                      Error details
+                    </summary>
+
+                    <pre className="mt-2 overflow-x-auto bg-muted p-3 text-xs">
+                      {error.stack}
+                    </pre>
+                  </details>
+                )}
+              </div>
+            );
+          })()}
+
+        {!isError && panelParam === panels.LEADERBOARD && (
+          <LeaderboardDataTable
+            key={lbParam}
+            leaderboardId={lbParam}
+            queryState={{ isLoading, isRefetching }}
+            columns={columns}
+            data={data ?? []}
+            initialNameFilter={nameParam}
+            initialLeagues={leaguesParam}
+          />
+        )}
+
+        {!isError && panelParam === panels.STATS && (
+          <LeaderboardStatsPanel
+            leaderboardVersion={lbParam}
+            platform={platformParam}
+            users={data ?? []}
+          />
+        )}
+
+        {!isError && panelParam === panels.CLUBS && (
+          <ClubsStatsPanel
+            leaderboardVersion={lbParam}
+            platform={platformParam}
+            users={data ?? []}
+            isLoading={isLoading}
+            isRefetching={isRefetching}
+          />
         )}
       </div>
-    </div>
+    </>
   );
 }
+
+// "Season 11 Team Deathmatch" becomes a small season label over a large mode name
+const FavoritesList = ({
+  favorites,
+  clubFavorites,
+  toggleFavorite,
+  toggleClubFavorite,
+}: {
+  favorites: string[];
+  clubFavorites: string[];
+  toggleFavorite: (name: string) => void;
+  toggleClubFavorite: (tag: string) => void;
+}) => (
+  <>
+    {favorites.length === 0 && clubFavorites.length === 0 ? (
+      <p className="p-4 text-sm text-muted-foreground">
+        Nothing saved yet. Open a player or club profile and hit{" "}
+        <StarIcon className="inline size-3" /> to pin them here.
+      </p>
+    ) : (
+      <div className="flex flex-col">
+        {favorites.length > 0 && (
+          <div className="flex flex-col p-1.5">
+            <p className="tf-title text-sm text-muted-foreground px-2 pb-1.5 pt-2">
+              Players
+            </p>
+
+            {favorites.map((name) => (
+              <div
+                key={name}
+                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent max-sm:py-0"
+              >
+                <Link
+                  to="/players/$playerName"
+                  params={{ playerName: name }}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm max-sm:min-h-11 max-sm:gap-2.5 max-sm:text-base"
+                >
+                  <UserRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
+
+                  <span className="truncate">{name}</span>
+                </Link>
+
+                <FavoriteStarButton
+                  favorited
+                  onToggle={() => toggleFavorite(name)}
+                  size="size-3.5 max-sm:size-5"
+                  className="max-sm:-mr-1 max-sm:p-2.5"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {clubFavorites.length > 0 && (
+          <div className="flex flex-col border-t p-1.5">
+            <p className="tf-title text-sm text-muted-foreground px-2 pb-1.5 pt-2">
+              Clubs
+            </p>
+
+            {clubFavorites.map((tag) => (
+              <div
+                key={tag}
+                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent max-sm:py-0"
+              >
+                <Link
+                  to="/clubs/$clubTag"
+                  params={{ clubTag: tag }}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm max-sm:min-h-11 max-sm:gap-2.5 max-sm:text-base"
+                >
+                  <UsersRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
+
+                  <span className="truncate">[{tag}]</span>
+                </Link>
+
+                <FavoriteStarButton
+                  favorited
+                  onToggle={() => toggleClubFavorite(tag)}
+                  size="size-3.5 max-sm:size-5"
+                  className="max-sm:-mr-1 max-sm:p-2.5"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <Link
+          to="/favorites"
+          className="flex items-center justify-between border-t px-4 py-2.5 text-[15px] font-semibold uppercase hover:bg-accent max-sm:py-3.5"
+        >
+          Open dashboard
+          <ArrowRightIcon className="size-4" />
+        </Link>
+      </div>
+    )}
+  </>
+);
 
 const panelToFeatureMap: Record<string, LeaderboardFeature> = {
   stats: "statsPanel",
@@ -628,6 +659,7 @@ function isValidPanel(
   leaderboardVersion: LeaderboardId,
 ): boolean {
   const feature = panelToFeatureMap[panel];
+
   return (
     feature !== undefined &&
     leaderboards[leaderboardVersion].features.includes(feature)

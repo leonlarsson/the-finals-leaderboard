@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { UserRoundIcon } from "lucide-react";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
+import {
+  AppearanceChipBody,
+  appearanceChipClass,
+  ResultCardShell,
+  SeasonAppearances,
+} from "@/components/SeasonAppearances";
+import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { panels } from "@/types";
 import { clubBadgeClass } from "@/utils/clubBadge";
@@ -35,92 +41,107 @@ export const PlayerResultCard = ({
   const base = hashIndex !== -1 ? player.name.slice(0, hashIndex) : player.name;
   const tag = hashIndex !== -1 ? player.name.slice(hashIndex + 1) : null;
 
-  return (
-    <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          to="/players/$playerName"
-          params={{ playerName: player.name }}
-          className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
-        >
-          <UserRoundIcon className="size-4 shrink-0 text-neutral-400" />
-          <span className="truncate">
-            {base}
-            {tag && <span className="text-neutral-400">#{tag}</span>}
-          </span>
-        </Link>
+  const platforms = [
+    player.steamName && `Steam ${player.steamName}`,
+    player.xboxName && `Xbox ${player.xboxName}`,
+    player.psnName && `PSN ${player.psnName}`,
+  ].filter(Boolean);
 
-        <div className="flex shrink-0 items-center gap-2">
-          {player.officialClubName && (
-            <span className="hidden text-xs text-neutral-500 sm:inline">
-              {player.officialClubName}
-            </span>
-          )}
-          {player.clubTag && (
-            <Link
-              to="/clubs/$clubTag"
-              params={{ clubTag: player.clubTag }}
-              title={
-                player.officialClubName
-                  ? `${player.officialClubName} — view club page`
-                  : "View club page"
-              }
-              className={`${clubBadgeClass(!!player.officialClubName)} px-1.5 py-0.5 text-xs font-medium`}
+  return (
+    <ResultCardShell
+      bestRank={player.bestRank}
+      header={
+        <>
+          <Link
+            to="/players/$playerName"
+            params={{ playerName: player.name }}
+            title={player.name}
+            className="flex min-w-0 flex-wrap items-baseline gap-x-1 transition-colors hover:text-brand-red"
+          >
+            <span
+              className={cn(
+                "tf-title min-w-0 normal-case [overflow-wrap:anywhere] sm:text-xl",
+                base.length > 12 ? "text-base" : "text-lg",
+              )}
             >
-              [{player.clubTag}]
+              {base}
+            </span>
+
+            {tag && (
+              <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                #{tag}
+              </span>
+            )}
+          </Link>
+
+          {(player.clubTag || platforms.length > 0) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {player.clubTag && (
+                <Link
+                  to="/clubs/$clubTag"
+                  params={{ clubTag: player.clubTag }}
+                  title={
+                    player.officialClubName
+                      ? `${player.officialClubName}, view club page`
+                      : "View club page"
+                  }
+                  className={`${clubBadgeClass(!!player.officialClubName)} px-1.5 py-[3px] text-xs font-bold leading-none`}
+                >
+                  {player.clubTag}
+                </Link>
+              )}
+
+              {player.officialClubName && (
+                <span className="font-medium text-foreground/80">
+                  {player.officialClubName}
+                </span>
+              )}
+
+              {platforms.map((p) => (
+                <span key={p as string} className="min-w-0 break-all">
+                  {p}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      }
+      actions={
+        onToggleFavorite && (
+          <FavoriteStarButton
+            favorited={!!isFavorited}
+            onToggle={onToggleFavorite}
+            size="size-5"
+          />
+        )
+      }
+    >
+      {player.appearances.length > 0 ? (
+        <SeasonAppearances
+          items={player.appearances}
+          getLeaderboard={(a) => a.lb}
+          getRank={(a) => a.user.rank}
+          renderChip={({ lb, user }) => (
+            <Link
+              key={lb.id}
+              to="/"
+              search={{
+                lb: lb.id as LeaderboardId,
+                name: user.name,
+                panel: panels.LEADERBOARD,
+              }}
+              title={lb.name}
+              className={appearanceChipClass}
+            >
+              <AppearanceChipBody lb={lb} rank={user.rank} />
             </Link>
           )}
-          {onToggleFavorite && (
-            <FavoriteStarButton
-              favorited={!!isFavorited}
-              onToggle={onToggleFavorite}
-            />
-          )}
-        </div>
-      </div>
-
-      {(player.steamName || player.psnName || player.xboxName) && (
-        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-neutral-500">
-          {player.steamName && <span>Steam: {player.steamName}</span>}
-          {player.xboxName && <span>Xbox: {player.xboxName}</span>}
-          {player.psnName && <span>PSN: {player.psnName}</span>}
-        </div>
-      )}
-
-      {player.appearances.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {player.appearances
-            .toSorted((a, b) => a.user.rank - b.user.rank)
-            .map(({ lb, user }) => (
-              <AppearanceBadge key={lb.id} lb={lb} user={user} />
-            ))}
-        </div>
+        />
       ) : (
-        <p className="mt-2 text-sm text-neutral-500">
-          Not found in the top 10K of any leaderboard.
+        <p className="text-sm text-muted-foreground">
+          Not in the top 10K of any leaderboard.
         </p>
       )}
-    </div>
+    </ResultCardShell>
   );
 };
-
-const AppearanceBadge = ({
-  lb,
-  user,
-}: {
-  lb: Leaderboard;
-  user: BaseUserWithExtras;
-}) => (
-  <Link
-    to="/"
-    search={{
-      lb: lb.id as LeaderboardId,
-      name: user.name,
-      panel: panels.LEADERBOARD,
-    }}
-    className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs transition-colors hover:border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-neutral-600 dark:hover:bg-neutral-800"
-  >
-    <span className="text-neutral-500">{lb.name}</span>
-    <span className="font-semibold">#{user.rank.toLocaleString("en")}</span>
-  </Link>
-);

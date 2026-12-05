@@ -4,14 +4,22 @@ import { FC, ReactElement, useMemo } from "react";
 import { Cell, Pie, PieChart } from "recharts";
 import { AppBarChart } from "@/components/AppBarChart";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
 import { BaseUser } from "@/types";
 import getPlatformName from "@/utils/getPlatformName";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import leagues from "@/utils/leagues";
 import LeagueImage from "../LeagueImage";
+import { leagueColor } from "../LeaguePips";
 import Loading from "../Loading";
 import { SponsorImage } from "../SponsorImage";
-import { Separator } from "../ui/separator";
+import {
+  PanelSection,
+  panelTableCellClass,
+  panelTableHeadClass,
+  type StatTile,
+  StatTiles,
+} from "./PanelParts";
 
 const ChartContainerWrapper: FC<{
   data: { name: string; color: string }[];
@@ -29,7 +37,7 @@ const ChartContainerWrapper: FC<{
 
 type LeagueThreshold = {
   league: string;
-  topRank: number;
+  lowestRank: number;
   minScore: number;
 };
 
@@ -154,21 +162,11 @@ export const LeaderboardStatsPanel = ({
       ]
     : [];
 
-  // All hooks called unconditionally at top level
-  const sortedSponsorsByAvgFans = useMemo(() => {
-    return [...leaderboardSponsors].sort((a, b) => {
-      const aUsers = users.filter((user) => user.sponsor === a.name);
-      const bUsers = users.filter((user) => user.sponsor === b.name);
-      const aAvg = aUsers.reduce((sum, u) => sum + u.fans!, 0) / aUsers.length;
-      const bAvg = bUsers.reduce((sum, u) => sum + u.fans!, 0) / bUsers.length;
-      return bAvg - aAvg;
-    });
-  }, [leaderboardSponsors, users]);
-
   const sortedSponsorsByPlayerCount = useMemo(() => {
     return [...leaderboardSponsors].sort((a, b) => {
       const aCount = users.filter((user) => user.sponsor === a.name).length;
       const bCount = users.filter((user) => user.sponsor === b.name).length;
+
       return bCount - aCount;
     });
   }, [leaderboardSponsors, users]);
@@ -181,21 +179,33 @@ export const LeaderboardStatsPanel = ({
       const bTotal = users
         .filter((user) => user.sponsor === b.name)
         .reduce((sum, u) => sum + u.fans!, 0);
+
       return bTotal - aTotal;
     });
   }, [leaderboardSponsors, users]);
 
   const leagueThresholds = useMemo<LeagueThreshold[]>(() => {
     if (!(leaderboardVersion in leagues) || users.length === 0) return [];
+
     const leagueList =
       leagues[leaderboardVersion as keyof typeof leagues] ?? [];
+
     return leagueList
       .map((league) => {
         const playersInLeague = users.filter((u) => u.league === league);
+
         if (playersInLeague.length === 0) return null;
-        const topPlayer = playersInLeague[0];
-        const minScore = topPlayer.fame ?? topPlayer.rankScore ?? 0;
-        return { league, topRank: topPlayer.rank, minScore };
+
+        // The lowest-ranked player in a league marks what it takes to get in
+        const lastPlayer = playersInLeague.reduce((a, b) =>
+          b.rank > a.rank ? b : a,
+        );
+
+        return {
+          league,
+          lowestRank: lastPlayer.rank,
+          minScore: lastPlayer.fame ?? lastPlayer.rankScore ?? 0,
+        };
       })
       .filter((t): t is LeagueThreshold => t !== null);
   }, [leaderboardVersion, users]);
@@ -208,474 +218,442 @@ export const LeaderboardStatsPanel = ({
     const decliners = [...movers]
       .sort((a, b) => a.change - b.change)
       .slice(0, 20);
+
     return { gainers, decliners };
   }, [users]);
 
   const scoreLabel =
     users.length > 0 && "rankScore" in users[0] ? "Rank Score" : "Fame";
 
+  const scopeLabel = `top ${users.length.toLocaleString("en")} ${leaderboard.name}${leaderboard.features.includes("platformSelection") ? ` ${platformName}` : ""} players`;
+
+  const average = (pick: (user: BaseUser) => number) =>
+    users.reduce((sum, user) => sum + pick(user), 0) / users.length;
+
+  if (users.length === 0) return <Loading />;
+
   if (isSponsored) {
+    const sponsorRows = sortedSponsorsByPlayerCount.map((sponsor) => {
+      const signed = users.filter((user) => user.sponsor === sponsor.name);
+      const totalFans = signed.reduce((sum, u) => sum + (u.fans ?? 0), 0);
+
+      return {
+        ...sponsor,
+        players: signed.length,
+        totalFans,
+        avgFans: signed.length ? totalFans / signed.length : 0,
+      };
+    });
+
+    const mostFans = [...sponsorRows].sort((a, b) => b.avgFans - a.avgFans)[0];
+
     return (
-      <div className="rounded-md bg-neutral-100 p-4 text-sm dark:bg-neutral-900/50">
-        <h2 className="mb-1 text-xl font-medium">
-          Stats and Sponsor Distribution{" "}
-          <span>
-            ({leaderboard.name}
-            {leaderboard.features.includes("platformSelection") && (
-              <span> - {platformName}</span>
-            )}
-            )
-          </span>
-        </h2>
-        {users.length === 0 && <Loading />}
+      <div className="flex flex-col gap-10">
+        <StatTiles
+          tiles={[
+            {
+              label: "Players",
+              value: users.length.toLocaleString("en"),
+              sub: `Ranked in ${leaderboard.name}`,
+            },
+            {
+              label: "Average fans",
+              value: average((u) => u.fans ?? 0).toLocaleString("en", {
+                maximumFractionDigits: 0,
+              }),
+              sub: "Across all sponsors",
+            },
+            {
+              label: "Biggest sponsor",
+              value: sponsorRows[0]?.name ?? "–",
+              sub: sponsorRows[0]
+                ? `${sponsorRows[0].players.toLocaleString("en")} players signed`
+                : undefined,
+            },
+            {
+              label: "Most fans per player",
+              value: mostFans?.name ?? "–",
+              sub: mostFans
+                ? `${mostFans.avgFans.toLocaleString("en", { maximumFractionDigits: 0 })} fans on average`
+                : undefined,
+            },
+          ]}
+        />
 
-        {users.length !== 0 && (
-          <div>
-            <div className="flex flex-col gap-2">
-              {/* AVERAGES */}
-              <span className="text-lg font-medium">Averages</span>
+        <PanelSection
+          title="Sponsors"
+          description={`How the ${scopeLabel} split between sponsors.`}
+          bare
+        >
+          <div className="overflow-x-auto border bg-card">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr>
+                  <th className={panelTableHeadClass}>Sponsor</th>
 
-              <span>
-                Average fans:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {(
-                    users.map((user) => user.fans!).reduce((a, b) => a + b, 0) /
-                    users.length
-                  ).toLocaleString("en", { maximumFractionDigits: 0 })}
-                </span>
-              </span>
+                  <th className={cn(panelTableHeadClass, "text-right")}>
+                    Players
+                  </th>
 
-              <>
-                {sortedSponsorsByAvgFans.map((sponsor) => (
-                  <span key={sponsor.name}>
-                    Average {sponsor.name} fans:{" "}
-                    <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                      {(
-                        users
-                          .filter((user) => user.sponsor === sponsor.name)
-                          .map((user) => user.fans!)
-                          .reduce((a, b) => a + b, 0) /
-                        users.filter((user) => user.sponsor === sponsor.name)
-                          .length
-                      ).toLocaleString("en", { maximumFractionDigits: 0 })}
-                    </span>
-                  </span>
+                  <th className={cn(panelTableHeadClass, "text-right")}>
+                    Share
+                  </th>
+
+                  <th className={cn(panelTableHeadClass, "text-right")}>
+                    Total fans
+                  </th>
+
+                  <th className={cn(panelTableHeadClass, "text-right")}>
+                    Avg fans
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="[&_tr:last-child_td]:border-b-0">
+                {sponsorRows.map((row) => (
+                  <tr key={row.name}>
+                    <td className={panelTableCellClass}>
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className="h-5 w-1 shrink-0"
+                          style={{ backgroundColor: row.color }}
+                        />
+
+                        <SponsorImage sponsor={row.name} useIcon size={22} />
+
+                        <span className="font-bold">{row.name}</span>
+                      </span>
+                    </td>
+
+                    <td className={cn(panelTableCellClass, "text-right")}>
+                      {row.players.toLocaleString("en")}
+                    </td>
+
+                    <td
+                      className={cn(
+                        panelTableCellClass,
+                        "text-right text-muted-foreground",
+                      )}
+                    >
+                      {(row.players / users.length).toLocaleString("en", {
+                        style: "percent",
+                        maximumFractionDigits: 1,
+                      })}
+                    </td>
+
+                    <td className={cn(panelTableCellClass, "text-right")}>
+                      {row.totalFans.toLocaleString("en")}
+                    </td>
+
+                    <td className={cn(panelTableCellClass, "text-right")}>
+                      {row.avgFans.toLocaleString("en", {
+                        maximumFractionDigits: 0,
+                      })}
+                    </td>
+                  </tr>
                 ))}
-              </>
-            </div>
-
-            <Separator className="my-3" />
-
-            <div className="mb-3 text-lg font-medium">
-              Out of the top {users.length.toLocaleString("en")}{" "}
-              {leaderboard.name}
-              {leaderboard.features.includes("platformSelection") && (
-                <span> {platformName}</span>
-              )}{" "}
-              players...
-            </div>
-
-            <div className="my-4 flex flex-wrap justify-center gap-x-5 gap-y-1 px-2">
-              {sortedSponsorsByPlayerCount.map((sponsor) => (
-                <div key={sponsor.name} className="flex items-center gap-1">
-                  <div
-                    className="h-2.5 w-2.5 shrink-0 rounded-sm"
-                    style={{ backgroundColor: sponsor.color }}
-                  />
-                  <span>{sponsor.name}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-center max-[850px]:grid-cols-1">
-              <div className="flex flex-col items-center gap-3">
-                <div className="text-lg font-medium">Players by sponsor</div>
-
-                <div className="space-y-3">
-                  <div className="flex flex-col items-center">
-                    <ChartContainerWrapper data={sortedSponsorsByPlayerCount}>
-                      <PieChart>
-                        <Pie
-                          data={sortedSponsorsByPlayerCount.map((sponsor) => ({
-                            name: sponsor.name,
-                            value: users.filter(
-                              (user) => user.sponsor === sponsor.name,
-                            ).length,
-                          }))}
-                          dataKey="value"
-                          nameKey="name"
-                          isAnimationActive
-                          animationDuration={500}
-                          label={({ name }) => name}
-                        >
-                          {sortedSponsorsByPlayerCount.map((sponsor, index) => (
-                            <Cell key={index} fill={sponsor.color} />
-                          ))}
-                        </Pie>
-
-                        <ChartTooltip
-                          content={({ payload }) => {
-                            const item = payload?.[0];
-                            if (!item) return null;
-                            return (
-                              <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-left text-sm dark:bg-black">
-                                <div className="inline-flex items-center gap-2">
-                                  <SponsorImage
-                                    sponsor={item.name as string}
-                                    useIcon
-                                    size={20}
-                                  />
-                                  <span className="font-medium">
-                                    {item.name}
-                                  </span>
-                                </div>
-                                <span>
-                                  {(item.value as number).toLocaleString("en")}{" "}
-                                  players
-                                </span>
-                              </div>
-                            );
-                          }}
-                        />
-                      </PieChart>
-                    </ChartContainerWrapper>
-                  </div>
-
-                  <div className="space-y-1">
-                    {sortedSponsorsByPlayerCount.map((sponsor) => (
-                      <div key={sponsor.name}>
-                        <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                          {users
-                            .filter((user) => user.sponsor === sponsor.name)
-                            .length.toLocaleString("en")}{" "}
-                          (
-                          {(
-                            users.filter(
-                              (user) => user.sponsor === sponsor.name,
-                            ).length / users.length
-                          ).toLocaleString("en", {
-                            style: "percent",
-                            maximumFractionDigits: 1,
-                          })}
-                          )
-                        </span>{" "}
-                        players have signed with{" "}
-                        <span className="inline-flex items-center gap-1">
-                          <span className="font-medium">{sponsor.name}</span>
-                          <SponsorImage
-                            sponsor={sponsor.name}
-                            useIcon
-                            size={25}
-                          />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-3">
-                <div className="text-lg font-medium">Fans by sponsor</div>
-                <div className="space-y-3">
-                  <div className="flex flex-col items-center">
-                    <ChartContainerWrapper data={sortedSponsorsByTotalFans}>
-                      <PieChart>
-                        <Pie
-                          data={sortedSponsorsByTotalFans.map((sponsor) => ({
-                            name: sponsor.name,
-                            value: users
-                              .filter((user) => user.sponsor === sponsor.name)
-                              .map((user) => user.fans!)
-                              .reduce((a, b) => a + b, 0),
-                          }))}
-                          dataKey="value"
-                          nameKey="name"
-                          isAnimationActive
-                          animationDuration={500}
-                          label={({ name }) => name}
-                        >
-                          {sortedSponsorsByTotalFans.map((sponsor, index) => (
-                            <Cell key={index} fill={sponsor.color} />
-                          ))}
-                        </Pie>
-
-                        <ChartTooltip
-                          content={({ payload }) => {
-                            const item = payload?.[0];
-                            if (!item) return null;
-                            return (
-                              <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-left text-sm dark:bg-black">
-                                <div className="inline-flex items-center gap-2">
-                                  <SponsorImage
-                                    sponsor={item.name as string}
-                                    useIcon
-                                    size={20}
-                                  />
-                                  <span className="font-medium">
-                                    {item.name}
-                                  </span>
-                                </div>
-                                <span>
-                                  {(item.value as number).toLocaleString("en")}{" "}
-                                  total fans
-                                </span>
-                              </div>
-                            );
-                          }}
-                        />
-                      </PieChart>
-                    </ChartContainerWrapper>
-                  </div>
-
-                  <div className="space-y-1">
-                    {sortedSponsorsByTotalFans.map((sponsor) => (
-                      <div key={sponsor.name}>
-                        <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                          {users
-                            .filter((user) => user.sponsor === sponsor.name)
-                            .map((user) => user.fans!)
-                            .reduce((a, b) => a + b, 0)
-                            .toLocaleString("en")}
-                        </span>{" "}
-                        fans of players signed with{" "}
-                        <span className="inline-flex items-center gap-1">
-                          <span className="font-medium">{sponsor.name}</span>
-                          <SponsorImage
-                            sponsor={sponsor.name}
-                            useIcon
-                            size={25}
-                          />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+              </tbody>
+            </table>
           </div>
-        )}
+        </PanelSection>
+
+        <div className="grid gap-10 md:grid-cols-2 md:gap-4">
+          <SponsorPie
+            title="Players by sponsor"
+            unit="players"
+            data={sponsorRows.map((row) => ({
+              name: row.name,
+              color: row.color,
+              value: row.players,
+            }))}
+          />
+
+          <SponsorPie
+            title="Fans by sponsor"
+            unit="total fans"
+            data={sortedSponsorsByTotalFans.map((sponsor) => ({
+              name: sponsor.name,
+              color: sponsor.color,
+              value:
+                sponsorRows.find((row) => row.name === sponsor.name)
+                  ?.totalFans ?? 0,
+            }))}
+          />
+        </div>
       </div>
     );
   }
 
+  const topThreshold = leagueThresholds.at(-1);
+  const showThresholds =
+    leagueThresholds.length > 0 && leaderboardVersion !== "season2";
+
+  const tiles: StatTile[] = [
+    {
+      label: "Players",
+      value: users.length.toLocaleString("en"),
+      sub: `Ranked in ${leaderboard.name}`,
+    },
+  ];
+
+  if (leaderboardVersion !== "season2") {
+    tiles.push({
+      label: `Average ${scoreLabel.toLowerCase()}`,
+      value: average((u) => u.fame ?? u.rankScore ?? 0).toLocaleString("en", {
+        maximumFractionDigits: 0,
+      }),
+      sub: "Across every ranked player",
+    });
+  }
+
+  if ("cashouts" in users[0]) {
+    tiles.push({
+      label: "Average cashouts",
+      value: average((u) => u.cashouts ?? 0).toLocaleString("en", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0,
+      }),
+      sub: "Across every ranked player",
+    });
+  }
+
+  if (leaderboardVersion === leaderboards.closedBeta1.id) {
+    tiles.push(
+      {
+        label: "Average XP",
+        value: average((u) => u.xp ?? 0).toLocaleString("en", {
+          maximumFractionDigits: 0,
+        }),
+        sub: "Across every ranked player",
+      },
+      {
+        label: "Average level",
+        value: average((u) => u.level ?? 0).toLocaleString("en", {
+          maximumFractionDigits: 0,
+        }),
+        sub: "Across every ranked player",
+      },
+    );
+  }
+
+  if (showThresholds && topThreshold) {
+    tiles.push({
+      label: `${topThreshold.league} cutoff`,
+      value: topThreshold.minScore.toLocaleString("en"),
+      sub: `Minimum ${scoreLabel.toLowerCase()} for the top league`,
+    });
+  }
+
   return (
-    <div className="rounded-md bg-neutral-100 p-4 text-sm dark:bg-neutral-900/50">
-      <h2 className="mb-1 text-xl font-medium">
-        Stats and Rank Distribution{" "}
-        <span>
-          ({leaderboard.name}
-          {leaderboard.features.includes("platformSelection") && (
-            <span> - {platformName}</span>
-          )}
-          )
-        </span>
-      </h2>
-      {users.length === 0 && <Loading />}
+    <div className="flex flex-col gap-10">
+      <StatTiles tiles={tiles} />
 
-      {users.length !== 0 && (
-        <>
-          <div className="flex flex-col gap-2">
-            {/* AVERAGES */}
-            <span className="text-lg font-medium">Averages</span>
-
-            {leaderboardVersion === leaderboards.closedBeta1.id && (
-              <span>
-                Average XP:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {(
-                    users.map((user) => user.xp!).reduce((a, b) => a + b, 0) /
-                    users.length
-                  ).toLocaleString("en", { maximumFractionDigits: 0 })}
-                </span>
-              </span>
-            )}
-
-            {leaderboardVersion === leaderboards.closedBeta1.id && (
-              <span>
-                Average Level:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {(
-                    users
-                      .map((user) => user.level!)
-                      .reduce((a, b) => a + b, 0) / users.length
-                  ).toLocaleString("en", { maximumFractionDigits: 0 })}
-                </span>
-              </span>
-            )}
-
-            {"cashouts" in users[0] && (
-              <span>
-                Average Cashouts:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {(
-                    users
-                      .map((user) => user.cashouts ?? 0)
-                      .reduce((a, b) => a + b, 0) / users.length
-                  ).toLocaleString("en", {
-                    style: "currency",
-                    currency: "USD",
-                    maximumFractionDigits: 0,
-                  })}
-                </span>
-              </span>
-            )}
-
-            {leaderboardVersion !== "season2" && (
-              <span>
-                Average {"rankScore" in users[0] ? "Rank Score" : "Fame"}:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {(
-                    users
-                      .map((user) => user.fame ?? user.rankScore ?? 0)
-                      .reduce((a, b) => a + b, 0) / users.length
-                  ).toLocaleString("en", { maximumFractionDigits: 0 })}
-                </span>
-              </span>
-            )}
-          </div>
-
-          <Separator className="my-3" />
-
-          <span className="text-lg font-medium">
-            Out of the top {users.length.toLocaleString("en")}{" "}
-            {leaderboard.name}
-            {leaderboard.features.includes("platformSelection") && (
-              <span> {platformName}</span>
-            )}{" "}
-            players...
-          </span>
-
-          {/* LEAGUES BAR CHART */}
-          <AppBarChart
-            data={leagues[leaderboardVersion].map((league) => ({
+      <PanelSection
+        title="League distribution"
+        description={`Where the ${scopeLabel} sit.`}
+      >
+        <AppBarChart
+          data={(() => {
+            const counts = leagues[leaderboardVersion].map((league) => ({
               Players: users.filter((user) => league === user.league).length,
               name: league,
-            }))}
-            dataKey="Players"
-            yAxisFormatter={(v) => v.toLocaleString("en")}
-            tooltip={({ label, payload }) => {
-              const amount = payload?.[0]?.value as number | undefined;
-              return (
-                <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-sm dark:bg-black">
-                  <span>
-                    {leaderboard.name}{" "}
-                    {leaderboard.features.includes("platformSelection") && (
-                      <span> - {platformName}</span>
-                    )}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {leagues[leaderboardVersion].includes(label as string) && (
-                      <LeagueImage league={label as string} size={30} />
-                    )}
-                    <span className="font-medium">{label}</span>
-                  </div>
-                  <Separator />
-                  {typeof amount === "number" && (
-                    <span>
-                      {amount.toLocaleString("en")} players (
-                      {(amount / users.length).toLocaleString("en", {
-                        style: "percent",
-                        maximumFractionDigits: 1,
-                      })}
-                      )
-                    </span>
+            }));
+
+            // Skip the empty low leagues so the populated ones get the width
+            const first = counts.findIndex((c) => c.Players > 0);
+
+            return first > 0 ? counts.slice(first) : counts;
+          })()}
+          dataKey="Players"
+          barColor={(entry) => leagueColor(String(entry.name))}
+          yAxisFormatter={(v) => v.toLocaleString("en")}
+          tooltip={({ label, payload }) => {
+            const amount = payload?.[0]?.value as number | undefined;
+
+            return (
+              <div className="flex flex-col gap-1 border bg-popover p-2 text-sm shadow-lg">
+                <div className="flex items-center gap-1.5">
+                  {leagues[leaderboardVersion].includes(label as string) && (
+                    <LeagueImage league={label as string} size={28} />
                   )}
+
+                  <span className="font-bold">{label}</span>
                 </div>
-              );
-            }}
-          />
 
-          {/* LEAGUE THRESHOLDS */}
-          {leagueThresholds.length > 0 && leaderboardVersion !== "season2" && (
-            <>
-              <Separator className="my-3" />
-              <div className="mb-1 text-lg font-medium">League Thresholds</div>
-              <p className="mb-3 text-neutral-500">
-                The rank and minimum {scoreLabel.toLowerCase()} required to
-                reach each league in the top {users.length.toLocaleString("en")}
-                .
-              </p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-neutral-200 dark:border-neutral-700">
-                      <th className="pb-2 pr-4 font-semibold text-neutral-500">
-                        League
-                      </th>
-                      <th className="pb-2 pr-4 font-semibold text-neutral-500">
-                        Top Rank
-                      </th>
-                      <th className="pb-2 font-semibold text-neutral-500">
-                        Min {scoreLabel}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...leagueThresholds]
-                      .reverse()
-                      .map(({ league, topRank, minScore }) => (
-                        <tr
-                          key={league}
-                          className="border-b border-neutral-200 last:border-0 dark:border-neutral-700"
-                        >
-                          <td className="py-1.5 pr-4">
-                            <div className="flex items-center gap-2">
-                              <LeagueImage league={league} size={24} />
-                              <span>{league}</span>
-                            </div>
-                          </td>
-                          <td className="py-1.5 pr-4 tabular-nums">
-                            #{topRank.toLocaleString("en")}
-                          </td>
-                          <td className="py-1.5 tabular-nums">
-                            {minScore.toLocaleString("en")}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
+                {typeof amount === "number" && (
+                  <span>
+                    {amount.toLocaleString("en")} players (
+                    {(amount / users.length).toLocaleString("en", {
+                      style: "percent",
+                      maximumFractionDigits: 1,
+                    })}
+                    )
+                  </span>
+                )}
               </div>
-            </>
+            );
+          }}
+        />
+      </PanelSection>
+
+      {showThresholds && (
+        <PanelSection
+          title="League thresholds"
+          description={`The rank and minimum ${scoreLabel.toLowerCase()} needed to reach each league in the ${scopeLabel}.`}
+          bare
+        >
+          <div className="overflow-x-auto border bg-card">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th className={panelTableHeadClass}>League</th>
+
+                  <th
+                    className={cn(
+                      panelTableHeadClass,
+                      "whitespace-nowrap text-right",
+                    )}
+                  >
+                    <span className="max-sm:hidden">Rank cutoff</span>
+
+                    <span className="sm:hidden">Rank</span>
+                  </th>
+
+                  <th
+                    className={cn(
+                      panelTableHeadClass,
+                      "whitespace-nowrap text-right",
+                    )}
+                  >
+                    <span className="max-sm:hidden">
+                      Min {scoreLabel.toLowerCase()}
+                    </span>
+
+                    <span className="sm:hidden">Min score</span>
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="[&_tr:last-child_td]:border-b-0">
+                {[...leagueThresholds]
+                  .reverse()
+                  .map(({ league, lowestRank, minScore }) => (
+                    <tr key={league}>
+                      <td className={cn(panelTableCellClass, "py-2")}>
+                        <span className="flex items-center gap-2.5">
+                          <span
+                            className="h-6 w-1 shrink-0 max-sm:hidden"
+                            style={{ backgroundColor: leagueColor(league) }}
+                          />
+
+                          <LeagueImage league={league} size={26} />
+
+                          <span className="whitespace-nowrap font-bold">
+                            {league}
+                          </span>
+                        </span>
+                      </td>
+
+                      <td className={cn(panelTableCellClass, "text-right")}>
+                        #{lowestRank.toLocaleString("en")}
+                      </td>
+
+                      <td
+                        className={cn(
+                          panelTableCellClass,
+                          "text-right font-bold",
+                        )}
+                      >
+                        {minScore.toLocaleString("en")}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </PanelSection>
+      )}
+
+      {leaderboard.features.includes("statsPanelMovers") && (
+        <PanelSection
+          title="Top movers"
+          description="The biggest rank changes in the last 24 hours."
+          bare
+        >
+          {gainers.length === 0 && decliners.length === 0 ? (
+            <p className="border bg-card p-5 text-sm text-muted-foreground">
+              No rank changes recorded yet for this leaderboard.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <MoversList title="Climbing" movers={gainers} type="gainer" />
+
+              <MoversList title="Falling" movers={decliners} type="decliner" />
+            </div>
           )}
-
-          {/* TOP MOVERS */}
-          {leaderboard.features.includes("statsPanelMovers") &&
-            (() => {
-              const noMovers = gainers.length === 0 && decliners.length === 0;
-              return (
-                <>
-                  <Separator className="my-3" />
-                  <div className="mb-1 text-lg font-medium">Top Movers</div>
-                  <p className="mb-3 text-neutral-500">
-                    The biggest rank changes in the last 24 hours.
-                  </p>
-
-                  {noMovers ? (
-                    <p className="text-neutral-500">
-                      No rank changes recorded yet for this leaderboard.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-6 max-[600px]:grid-cols-1">
-                      <MoversList
-                        title="Top Gainers"
-                        movers={gainers}
-                        type="gainer"
-                      />
-                      <MoversList
-                        title="Top Declines"
-                        movers={decliners}
-                        type="decliner"
-                      />
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-        </>
+        </PanelSection>
       )}
     </div>
   );
 };
+
+const SponsorPie = ({
+  title,
+  unit,
+  data,
+}: {
+  title: string;
+  unit: string;
+  data: { name: string; color: string; value: number }[];
+}) => (
+  <PanelSection title={title}>
+    <ChartContainerWrapper data={data}>
+      <PieChart>
+        <Pie
+          data={data}
+          dataKey="value"
+          nameKey="name"
+          isAnimationActive
+          animationDuration={500}
+          stroke="hsl(var(--card))"
+          strokeWidth={2}
+          label={({ name }) => name}
+        >
+          {data.map((entry) => (
+            <Cell key={entry.name} fill={entry.color} />
+          ))}
+        </Pie>
+
+        <ChartTooltip
+          content={({ payload }) => {
+            const item = payload?.[0];
+
+            if (!item) return null;
+
+            return (
+              <div className="flex flex-col gap-1 border bg-popover p-2 text-left text-sm shadow-lg">
+                <div className="inline-flex items-center gap-2">
+                  <SponsorImage
+                    sponsor={item.name as string}
+                    useIcon
+                    size={20}
+                  />
+
+                  <span className="font-bold">{item.name}</span>
+                </div>
+
+                <span>
+                  {(item.value as number).toLocaleString("en")} {unit}
+                </span>
+              </div>
+            );
+          }}
+        />
+      </PieChart>
+    </ChartContainerWrapper>
+  </PanelSection>
+);
 
 const MoversList = ({
   title,
@@ -686,49 +664,65 @@ const MoversList = ({
   movers: BaseUser[];
   type: "gainer" | "decliner";
 }) => (
-  <div>
-    <div className="mb-2 flex items-center gap-2 font-semibold">
+  <div className="min-w-0 border bg-card">
+    <div className="flex items-center gap-2 border-b px-3 py-3 sm:px-4">
       {type === "gainer" ? (
-        <ChevronUpIcon className="size-4 text-indigo-400" />
+        <ChevronUpIcon className="size-4 text-up" strokeWidth={3} />
       ) : (
-        <ChevronDownIcon className="size-4 text-red-500" />
+        <ChevronDownIcon className="size-4 text-brand-red" strokeWidth={3} />
       )}
-      {title}
+
+      <span className="tf-title text-base">{title}</span>
     </div>
-    <div className="flex flex-col gap-1">
-      {movers.map((user) => (
-        <div
-          key={user.name}
-          className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-200 dark:hover:bg-neutral-800"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="w-12 shrink-0 tabular-nums text-neutral-500">
+
+    <ol>
+      {movers.map((user) => {
+        const [name, tag] = user.name.split("#");
+
+        return (
+          <li
+            key={user.name}
+            className="flex items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 sm:px-4"
+          >
+            <span className="w-14 shrink-0 tabular-nums text-muted-foreground">
               #{user.rank.toLocaleString("en")}
             </span>
+
             <Link
               to="/players/$playerName"
               params={{ playerName: user.name }}
-              className="truncate font-medium hover:underline"
+              title={user.name}
+              className="flex min-w-0 flex-1 items-baseline gap-0.5 transition-colors hover:text-brand-red"
             >
-              {user.name.split("#")[0]}
-              <span className="text-neutral-400">
-                #{user.name.split("#")[1]}
+              {/* The tag gives way before the name on narrow screens */}
+              <span className="max-w-full shrink-0 truncate font-bold">
+                {name}
               </span>
+
+              {tag && (
+                <span className="min-w-0 truncate text-xs text-muted-foreground">
+                  #{tag}
+                </span>
+              )}
             </Link>
-          </div>
-          {type === "gainer" ? (
-            <span className="inline-flex shrink-0 items-center text-indigo-400 dark:text-indigo-300">
-              <ChevronUpIcon className="size-3.5" />
-              {user.change.toLocaleString("en")}
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center text-red-500">
-              <ChevronDownIcon className="size-3.5" />
+
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center font-bold tabular-nums",
+                type === "gainer" ? "text-up" : "text-brand-red",
+              )}
+            >
+              {type === "gainer" ? (
+                <ChevronUpIcon className="size-3.5" strokeWidth={3} />
+              ) : (
+                <ChevronDownIcon className="size-3.5" strokeWidth={3} />
+              )}
+
               {Math.abs(user.change).toLocaleString("en")}
             </span>
-          )}
-        </div>
-      ))}
-    </div>
+          </li>
+        );
+      })}
+    </ol>
   </div>
 );

@@ -4,11 +4,11 @@ import {
   AccessorKeyColumnDef,
   createColumnHelper,
 } from "@tanstack/react-table";
-import { ExternalLinkIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
-import { Button } from "../ui/button";
 import { DataTableColumnHeader } from "./DataTableColumnHeader";
 import { ClickableClubTag } from "./LeaderboardDataTableColumns";
 
@@ -26,7 +26,20 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Rank" />
       ),
-      cell: ({ getValue }) => getValue().toLocaleString("en"),
+      cell: ({ getValue }) => {
+        const rank = getValue();
+
+        return (
+          <span
+            className={cn(
+              "text-2xl font-[850] italic leading-none tracking-[-0.04em]",
+              rank <= 3 && "text-brand-red",
+            )}
+          >
+            {rank.toLocaleString("en")}
+          </span>
+        );
+      },
     }),
 
     // Club Tag
@@ -35,6 +48,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
       filterFn: (value, _, filterValue: string) => {
         if (filterValue.startsWith("exactCt:")) {
           const clubTag = filterValue.replace("exactCt:", "");
+
           return value.original.clubTag.toLowerCase() === clubTag.toLowerCase();
         }
 
@@ -44,7 +58,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
           .includes(filterValue.toLowerCase());
       },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Club Tag" />
+        <DataTableColumnHeader column={column} title="Club" />
       ),
       cell: ({ getValue, row }) => (
         <ClickableClubTag
@@ -62,7 +76,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
       ),
       cell: ({ getValue, row }) => (
         <button
-          className="mr-1 cursor-pointer rounded bg-neutral-200 px-1 tabular-nums transition-colors hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+          className="font-semibold tabular-nums underline decoration-foreground/25 decoration-2 underline-offset-4 transition-colors hover:text-brand-red hover:decoration-brand-red"
           title="View members"
           onClick={() => {
             navigate({
@@ -92,6 +106,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
   // Add column based on the leaderboard's tableColumns
   for (const col of leaderboards[leaderboardId]?.tableColumns ?? []) {
     const matched = columnByTableColumn[col];
+
     if (matched) {
       columns.push(matched);
       break;
@@ -103,22 +118,21 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
     columnHelper.display({
       header: "Club page",
       cell: ({ row }) => (
-        <Link to="/clubs/$clubTag" params={{ clubTag: row.original.clubTag }}>
-          <Button
-            variant="outline"
-            className="size-8"
-            size="sm"
-            onPointerEnter={() => {
-              queryClient.prefetchQuery({
-                queryKey: ["club", row.original.clubTag],
-                queryFn: () =>
-                  fetchClub(row.original.clubTag, { withMembers: true }),
-                staleTime: 5 * 60 * 1000,
-              });
-            }}
-          >
-            <ExternalLinkIcon className="!size-4" />
-          </Button>
+        <Link
+          to="/clubs/$clubTag"
+          params={{ clubTag: row.original.clubTag }}
+          className="inline-flex items-center gap-1 whitespace-nowrap font-medium transition-colors hover:text-brand-red"
+          onPointerEnter={() => {
+            queryClient.prefetchQuery({
+              queryKey: ["club", row.original.clubTag],
+              queryFn: () =>
+                fetchClub(row.original.clubTag, { withMembers: true }),
+              staleTime: 5 * 60 * 1000,
+            });
+          }}
+        >
+          View club
+          <ArrowRightIcon className="size-3.5" />
         </Link>
       ),
     }),

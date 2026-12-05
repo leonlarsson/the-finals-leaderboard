@@ -21,6 +21,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -38,6 +39,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -55,6 +57,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -72,6 +75,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -89,6 +93,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -106,6 +111,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -123,6 +129,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12pointbreak/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -140,6 +147,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s12soloshowdown/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -156,7 +164,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -164,9 +171,10 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
-    tableColumns: ["rank", "change", "name", "fame"],
+    tableColumns: ["rank", "name", "fame"],
   },
 
   season11Sponsor: {
@@ -181,6 +189,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -198,6 +207,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -215,6 +225,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -232,6 +243,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -249,6 +261,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -266,6 +279,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11pointbreak/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -283,6 +297,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s11orbitalhitters/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -299,7 +314,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -307,9 +321,10 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
-    tableColumns: ["rank", "change", "name", "fame"],
+    tableColumns: ["rank", "name", "fame"],
   },
 
   season10Sponsor: {
@@ -324,6 +339,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -341,6 +357,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -358,6 +375,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -375,6 +393,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -392,6 +411,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -409,6 +429,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10pointbreak/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -426,6 +447,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10starlighthollow/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -443,6 +465,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10the24hourgauntlet/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -460,6 +483,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s10creatorgauntlet/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -476,7 +500,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -484,6 +507,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -501,6 +525,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -518,6 +543,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -535,6 +561,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9head2head/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -552,6 +579,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -569,6 +597,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -579,13 +608,14 @@ export const leaderboards = {
     id: "season9TeamDeathmatch",
     enabled: true,
     name: "Season 9 Team Deathmatch",
-    nameShort: "S9BI",
+    nameShort: "S9TDM",
     features: ["clubsPanel"] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -603,6 +633,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9pointbreak/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -620,6 +651,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s9bankit/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -636,7 +668,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -644,6 +675,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -661,6 +693,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -678,6 +711,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -695,6 +729,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8head2head/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -712,6 +747,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -729,6 +765,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -746,6 +783,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -763,6 +801,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8heavenorelse/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -780,6 +819,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8ghoulrush/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -797,6 +837,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s8blastoff/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -813,7 +854,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -821,6 +861,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -838,6 +879,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -855,6 +897,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -872,6 +915,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7terminalattack/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -889,6 +933,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -906,6 +951,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -923,6 +969,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -940,6 +987,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7blastoff/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -957,6 +1005,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s7cashball/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -973,7 +1022,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -981,6 +1029,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -998,6 +1047,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -1015,6 +1065,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -1032,6 +1083,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6terminalattack/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1049,6 +1101,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1066,6 +1119,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1083,6 +1137,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6teamdeathmatch/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1100,6 +1155,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s6heavyhitters/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1116,7 +1172,6 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -1124,6 +1179,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -1141,6 +1197,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -1158,6 +1215,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -1175,6 +1233,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5terminalattack/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1192,6 +1251,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5powershift/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1209,6 +1269,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5quickcash/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1218,7 +1279,7 @@ export const leaderboards = {
     group: "select2",
     id: "season5BankIt",
     enabled: true,
-    name: "Season 5 Bank it",
+    name: "Season 5 Bank It",
     nameShort: "S5BI",
     features: ["clubsPanel"] as LeaderboardFeature[],
     fetchData: async () => {
@@ -1226,6 +1287,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s5bankit/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "points"],
@@ -1241,7 +1303,6 @@ export const leaderboards = {
     features: [
       "statsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -1249,6 +1310,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s4/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -1266,6 +1328,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s4worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -1283,6 +1346,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s4sponsor/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "sponsor", "fans"],
@@ -1298,7 +1362,6 @@ export const leaderboards = {
     features: [
       "statsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
@@ -1306,9 +1369,10 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s3/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
-    tableColumns: ["rank", "change", "name", "fame"],
+    tableColumns: ["rank", "name", "fame"],
   },
 
   season3Original: {
@@ -1317,16 +1381,13 @@ export const leaderboards = {
     enabled: true,
     name: "Season 3 - Original",
     nameShort: "S3OR",
-    features: [
-      "statsPanel",
-      "leagueFilter",
-      "statsPanelMovers",
-    ] as LeaderboardFeature[],
+    features: ["statsPanel", "leagueFilter"] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s3original/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -1344,6 +1405,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s3worldtour/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "cashouts"],
@@ -1361,6 +1423,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/the-finals/crossplay",
       );
       const data = await res.json();
+
       return data.data;
     },
     tableColumns: ["rank", "name", "tournamentWins"],
@@ -1377,7 +1440,6 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
@@ -1385,6 +1447,7 @@ export const leaderboards = {
         `https://api.the-finals-leaderboard.com/v1/leaderboard/s2/${platform}`,
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "fame"],
@@ -1401,7 +1464,6 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
@@ -1409,6 +1471,7 @@ export const leaderboards = {
         `https://api.the-finals-leaderboard.com/v1/leaderboard/s1/${platform}`,
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "cashouts", "fame"],
@@ -1425,7 +1488,6 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
-      "statsPanelMovers",
       "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
@@ -1433,9 +1495,10 @@ export const leaderboards = {
         `https://api.the-finals-leaderboard.com/v1/leaderboard/ob/${platform}`,
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
-    tableColumns: ["rank", "change", "name", "cashouts", "fame"],
+    tableColumns: ["rank", "name", "cashouts", "fame"],
   },
 
   // Closed Beta 2
@@ -1445,19 +1508,16 @@ export const leaderboards = {
     id: "closedBeta2",
     name: "Closed Beta 2",
     nameShort: "CB2",
-    features: [
-      "statsPanel",
-      "leagueFilter",
-      "statsPanelMovers",
-    ] as LeaderboardFeature[],
+    features: ["statsPanel", "leagueFilter"] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/cb2",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
-    tableColumns: ["rank", "change", "name", "cashouts", "fame"],
+    tableColumns: ["rank", "name", "cashouts", "fame"],
   },
 
   // Closed Beta 1
@@ -1467,16 +1527,13 @@ export const leaderboards = {
     id: "closedBeta1",
     name: "Closed Beta 1",
     nameShort: "CB1",
-    features: [
-      "statsPanel",
-      "leagueFilter",
-      "statsPanelMovers",
-    ] as LeaderboardFeature[],
+    features: ["statsPanel", "leagueFilter"] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/cb1",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "change", "name", "xp", "level", "cashouts", "fame"],
@@ -1495,6 +1552,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/leaderboard/orf/crossplay",
       );
       const data = await res.json();
+
       return data.data as BaseUser[];
     },
     tableColumns: ["rank", "name", "score"],
@@ -1513,6 +1571,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/community-event/ce48",
       );
       const json = await res.json();
+
       return json.data.entries as BaseUser[];
     },
     tableColumns: ["rank", "name", "score"],
@@ -1530,6 +1589,7 @@ export const leaderboards = {
         "https://api.the-finals-leaderboard.com/v1/community-event/ce44",
       );
       const json = await res.json();
+
       return json.data.entries as BaseUser[];
     },
     tableColumns: ["rank", "name", "score"],
@@ -1662,6 +1722,15 @@ const webIdToApiIdMap: Record<string, string> = Object.fromEntries(
 export const webIdToApiId = (webId: string): string =>
   webIdToApiIdMap[webId] ?? webId;
 
+/** Splits "Season 9 Sponsor" into its season and the board's own title. */
+export const splitLeaderboardName = (name: string) => {
+  const match = name.match(/^(Season \d+)(?:\s+-)?\s+(.+)$/);
+
+  return match
+    ? { season: match[1], title: match[2] }
+    : { season: undefined, title: name };
+};
+
 export const getSeasonGroup = (id: string): string => {
   if (id.startsWith("season12")) return "Season 12";
   if (id.startsWith("season11")) return "Season 11";
@@ -1677,6 +1746,7 @@ export const getSeasonGroup = (id: string): string => {
   if (id.startsWith("season1")) return "Season 1";
   if (id.startsWith("openBeta")) return "Open Beta";
   if (id.startsWith("closedBeta")) return "Closed Beta";
+
   return "Other";
 };
 

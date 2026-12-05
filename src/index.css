@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Saira:wght@300;400;500;600;700&display=swap");
+@import "./fonts.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,48 +9,50 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.5rem;
+    --background: 0 20% 95%;
+    --foreground: 270 10% 11%;
+    --card: 0 100% 99%;
+    --card-foreground: 270 10% 11%;
+    --popover: 0 100% 99%;
+    --popover-foreground: 270 10% 11%;
+    --primary: 350 74% 47%;
+    --primary-foreground: 0 100% 99%;
+    --secondary: 0 12% 90%;
+    --secondary-foreground: 270 10% 11%;
+    --muted: 0 12% 91%;
+    --muted-foreground: 280 5% 40%;
+    --accent: 0 12% 89%;
+    --accent-foreground: 270 10% 11%;
+    --destructive: 350 74% 47%;
+    --destructive-foreground: 0 100% 99%;
+    --border: 0 10% 85%;
+    --input: 0 8% 78%;
+    --ring: 350 74% 47%;
+    --radius: 0px;
+    --up: 186 62% 34%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --background: 270 9% 9%;
+    --foreground: 0 100% 99%;
+    --card: 270 10% 12.5%;
+    --card-foreground: 0 100% 99%;
+    --popover: 270 10% 14%;
+    --popover-foreground: 0 100% 99%;
+    --primary: 350 74% 47%;
+    --primary-foreground: 0 100% 99%;
+    --secondary: 270 9% 17%;
+    --secondary-foreground: 0 100% 99%;
+    --muted: 270 9% 16%;
+    --muted-foreground: 275 6% 64%;
+    --accent: 270 9% 18%;
+    --accent-foreground: 0 100% 99%;
+    --destructive: 350 74% 47%;
+    --destructive-foreground: 0 100% 99%;
+    --border: 270 9% 20%;
+    --input: 270 9% 26%;
+    --ring: 350 74% 60%;
+    --up: 186 55% 55%;
   }
 }
 
@@ -58,13 +60,49 @@ body {
   * {
     @apply border-border;
   }
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-saira text-foreground;
+    font-feature-settings: "tnum" 1;
+  }
+  ::selection {
+    @apply bg-brand-red text-white;
   }
 
-  /* MUI Chart font override */
-  text,
-  .MuiTypography-root {
-    font-family: "Saira", sans-serif !important;
+  /* Recharts axis and label text */
+  text {
+    font-family: "Saira", "Saira Fallback", sans-serif !important;
+  }
+}
+
+@layer components {
+  /* The show's headline type: heavy Saira, tight and uppercase */
+  .tf-headline {
+    @apply font-[850] uppercase leading-[0.86] tracking-[-0.05em];
+    font-family: "Saira Headline", "Saira Headline Fallback", sans-serif;
+  }
+
+  .tf-title {
+    @apply font-saira font-extrabold uppercase leading-none tracking-[-0.03em];
+  }
+
+  /* Halftone dots that fade out toward the left, as on the game's key art */
+  .tf-halftone {
+    background-image: radial-gradient(
+      circle at center,
+      rgb(0 0 0 / 0.22) 1.4px,
+      transparent 1.6px
+    );
+    background-size: 9px 9px;
+    mask-image: linear-gradient(100deg, transparent 30%, black 95%);
+    /* Own layer so selecting text above it doesn't repaint the mask */
+    transform: translateZ(0);
+  }
+
+  /* Red selection would vanish on the red band */
+  .tf-band ::selection {
+    @apply bg-ink text-[#fff8f8];
   }
 }

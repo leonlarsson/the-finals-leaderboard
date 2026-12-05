@@ -26,7 +26,8 @@ export const FavoriteStarButton = ({
       onToggle();
     }}
     className={cn(
-      "shrink-0 transition-colors",
+      // The centered pseudo element gives touch screens a 44px target without moving the icon
+      "relative shrink-0 transition-colors after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 mouse:after:hidden",
       favorited
         ? "text-yellow-400 hover:text-yellow-500"
         : "text-neutral-400 hover:text-yellow-400",

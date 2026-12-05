@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { BaseUserWithExtras } from "@/types";
 import { ClubApiClub } from "@/utils/clubApi";
 import {
@@ -14,6 +16,60 @@ import { ClubSearch } from "./clubSearch";
 import { currentSeason } from "./clubSeason";
 import { formatClubValue, isRankedSeasonLeaderboard } from "./clubValue";
 import { useClubLeaderboard } from "./useClubLeaderboard";
+
+/** Same look as the stats panels' `StatTiles`, for tiles that need a link or a coloured value */
+export const clubTileClass =
+  "flex min-w-0 flex-col gap-2 border bg-card p-3 sm:p-4";
+
+export const ClubTileBody = ({
+  label,
+  value,
+  sub,
+  subTitle,
+  valueClassName,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  /** Full text of the sub line, for when it gets cut off */
+  subTitle?: string;
+  valueClassName?: string;
+}) => (
+  <>
+    <span className="truncate text-[11px] font-bold uppercase leading-none tracking-wide text-muted-foreground transition-colors group-hover:text-foreground">
+      {label}
+    </span>
+
+    <span
+      className={cn(
+        "truncate pr-1 text-[28px] font-[850] italic leading-none tracking-[-0.04em] sm:text-3xl",
+        valueClassName,
+      )}
+    >
+      {value}
+    </span>
+
+    {sub && (
+      <span
+        className="truncate text-xs leading-none text-muted-foreground"
+        title={subTitle}
+      >
+        {sub}
+      </span>
+    )}
+  </>
+);
+
+/** A rank as a tile value, with a small muted # and podium finishes in red */
+export const RankValue = ({ rank }: { rank: number }) => (
+  <span className={cn(rank <= 3 && "text-brand-red")}>
+    <span className="mr-0.5 text-[0.55em] not-italic text-muted-foreground">
+      #
+    </span>
+
+    {rank.toLocaleString("en")}
+  </span>
+);
 
 type ClubSummaryCardsProps = {
   club: ClubApiClub;
@@ -31,6 +87,7 @@ export const ClubSummaryCards = ({
   const bestStanding = club.leaderboards
     .filter((lb) => {
       const webId = apiIdToWebId(lb.leaderboardId);
+
       return isRankedSeasonLeaderboard(webId);
     })
     .reduce<(typeof club.leaderboards)[number] | undefined>(
@@ -72,8 +129,12 @@ export const ClubSummaryCards = ({
   const clubRankTitle = (leaderboardName: string) =>
     `The club's rank among all clubs on ${leaderboardName}, by its members' combined total`;
 
+  const currentSeasonDetail = currentSeasonStanding
+    ? `${currentSeasonStanding.memberCount.toLocaleString("en")} in the top 10K · ${formatClubValue(defaultLeaderboardId, currentSeasonStanding.totalValue)}`
+    : "Not ranked";
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       <SummaryCard
         clubTag={clubTag}
         search={{}}
@@ -85,42 +146,42 @@ export const ClubSummaryCards = ({
             : undefined
         }
         label="Best club rank"
-        value={
-          bestStanding ? `#${bestStanding.clubRank.toLocaleString("en")}` : "—"
-        }
+        value={bestStanding ? <RankValue rank={bestStanding.clubRank} /> : "–"}
         detail={
           bestStanding
             ? getSeasonGroup(apiIdToWebId(bestStanding.leaderboardId))
             : "Not ranked"
         }
       />
+
       <SummaryCard
         clubTag={clubTag}
         search={{}}
         title={clubRankTitle(leaderboards[defaultLeaderboardId].name)}
         label={`${currentSeason} club rank`}
         value={
-          currentSeasonStanding
-            ? `#${currentSeasonStanding.clubRank.toLocaleString("en")}`
-            : "—"
+          currentSeasonStanding ? (
+            <RankValue rank={currentSeasonStanding.clubRank} />
+          ) : (
+            "–"
+          )
         }
-        detail={
-          currentSeasonStanding
-            ? `${currentSeasonStanding.memberCount.toLocaleString("en")} in the top 10K · ${formatClubValue(defaultLeaderboardId, currentSeasonStanding.totalValue)}`
-            : "Not ranked"
-        }
+        detail={currentSeasonDetail}
       />
+
       <SummaryCard
         clubTag={clubTag}
         search={topPlayer ? { tab: "player-ranks" } : undefined}
         title={`The club's best player on ${leaderboards[defaultLeaderboardId].name}`}
         label="Top player"
         value={
-          rankedQuery.isLoading
-            ? "…"
-            : topPlayer
-              ? `#${topPlayer.rank.toLocaleString("en")}`
-              : "—"
+          rankedQuery.isLoading ? (
+            <span className="text-muted-foreground">…</span>
+          ) : topPlayer ? (
+            <RankValue rank={topPlayer.rank} />
+          ) : (
+            "–"
+          )
         }
         detail={
           topPlayer
@@ -130,6 +191,7 @@ export const ClubSummaryCards = ({
               : `Not ranked in ${currentSeason}`
         }
       />
+
       <SummaryCard
         clubTag={clubTag}
         search={{}}
@@ -154,29 +216,16 @@ const SummaryCard = ({
   search?: ClubSearch;
   title?: string;
   label: string;
-  value: string;
+  value: ReactNode;
   detail?: string;
 }) => {
-  const className =
-    "flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800";
   const content = (
-    <>
-      <span className="text-sm font-medium text-neutral-500">{label}</span>
-      <span className="text-lg font-semibold">{value}</span>
-      {detail && (
-        <span
-          className="truncate text-sm text-neutral-600 dark:text-neutral-400"
-          title={detail}
-        >
-          {detail}
-        </span>
-      )}
-    </>
+    <ClubTileBody label={label} value={value} sub={detail} subTitle={detail} />
   );
 
   if (!search) {
     return (
-      <div className={className} title={title}>
+      <div className={clubTileClass} title={title}>
         {content}
       </div>
     );
@@ -188,7 +237,10 @@ const SummaryCard = ({
       params={{ clubTag }}
       search={search}
       title={title}
-      className={`${className} transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:hover:border-neutral-700 dark:hover:bg-neutral-900`}
+      className={cn(
+        clubTileClass,
+        "group transition-colors hover:border-foreground/50",
+      )}
     >
       {content}
     </Link>

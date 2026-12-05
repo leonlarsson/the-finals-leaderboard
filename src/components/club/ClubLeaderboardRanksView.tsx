@@ -65,11 +65,14 @@ export const ClubLeaderboardRanksView = ({
   // Biggest 24h climber on the selected leaderboard
   const climber = useMemo(() => {
     if (!memberLbId) return undefined;
+
     // Older seasons keep the last 24h change from when they ended, so only use it for the current season
     const hasLiveChange =
       getSeasonGroup(memberLbId) === currentSeason &&
       (leaderboards[memberLbId].tableColumns as string[]).includes("change");
+
     if (!hasLiveChange) return undefined;
+
     return memberLbUsers
       .filter((user) => user.change > 0)
       .reduce<BaseUserWithExtras | undefined>(
@@ -93,14 +96,15 @@ export const ClubLeaderboardRanksView = ({
     );
   }
 
+  const groups = (["select1", "select2"] as const).filter((group) =>
+    memberLbIds.some((id) => leaderboards[id].group === group),
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {(["select1", "select2"] as const)
-          .filter((group) =>
-            memberLbIds.some((id) => leaderboards[id].group === group),
-          )
-          .map((group) => (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:flex sm:flex-wrap">
+          {groups.map((group) => (
             <LeaderboardCombobox
               key={group}
               group={group}
@@ -109,6 +113,19 @@ export const ClubLeaderboardRanksView = ({
               availableIds={memberLbIdSet}
             />
           ))}
+        </div>
+
+        <Link
+          to="/"
+          search={{
+            lb: memberLbId,
+            name: `clubTag:${club.clubTag}`,
+          }}
+          className="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-brand-red max-sm:min-h-10"
+        >
+          <ExternalLinkIcon className="size-3.5" />
+          View on main leaderboard
+        </Link>
       </div>
 
       {memberLbQuery.isError ? (
@@ -117,55 +134,50 @@ export const ClubLeaderboardRanksView = ({
           onRetry={() => memberLbQuery.refetch()}
         />
       ) : (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-500">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-1.5 text-pretty text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <span>
-                <span className="font-medium text-foreground">
+                <span className="font-bold text-foreground">
                   {memberCount.toLocaleString("en")}
                 </span>{" "}
                 {memberCount === 1 ? "member is" : "members are"} in the top 10K
                 of {leaderboards[memberLbId].name}.
               </span>
+
               {climber && (
                 <span
-                  className="inline-flex items-center gap-1 rounded bg-neutral-200 px-1 text-foreground dark:bg-neutral-800"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 bg-foreground/10 px-1.5 py-1 text-xs leading-none text-foreground"
                   title="Biggest climber in the last 24 hours"
                 >
-                  <span className="text-neutral-500">Best 24h</span>
-                  <span className="inline-flex items-center text-indigo-400 dark:text-indigo-300">
-                    <ChevronUp className="size-4" />
+                  <span className="shrink-0 font-semibold uppercase text-muted-foreground">
+                    Best 24h
+                  </span>
+
+                  <span className="inline-flex shrink-0 items-center font-bold text-up">
+                    <ChevronUp className="size-3.5" strokeWidth={3} />
+
                     {climber.change.toLocaleString("en")}
                   </span>
+
                   <Link
                     to="/players/$playerName"
                     params={{ playerName: climber.name }}
-                    className="font-medium hover:underline"
+                    className="truncate font-bold transition-colors hover:text-brand-red"
                   >
                     {splitPlayerName(climber.name).name}
                   </Link>
                 </span>
               )}
             </div>
-            <Link
-              to="/"
-              search={{
-                lb: memberLbId,
-                name: `clubTag:${club.clubTag}`,
-              }}
-              className="flex items-center gap-1.5 font-medium text-foreground hover:underline"
-            >
-              View on main leaderboard
-              <ExternalLinkIcon className="size-3.5 text-neutral-400" />
-            </Link>
-          </div>
 
-          {memberLbQuery.data && (
-            <ContributionSummary
-              leaderboardId={memberLbId}
-              users={memberLbUsers}
-            />
-          )}
+            {memberLbQuery.data && (
+              <ContributionSummary
+                leaderboardId={memberLbId}
+                users={memberLbUsers}
+              />
+            )}
+          </div>
 
           <LeaderboardDataTable
             key={memberLbId}
@@ -198,16 +210,17 @@ const ContributionSummary = ({
   const value = (user: BaseUserWithExtras) =>
     memberClubValue(leaderboardId, user);
   const total = users.reduce((sum, user) => sum + value(user), 0);
+
   if (users.length < 2 || total === 0) return null;
 
   const sorted = [...users].sort((a, b) => value(b) - value(a));
   const combined = (
-    <span className="font-medium text-foreground">
+    <span className="font-bold text-foreground">
       {formatClubValue(leaderboardId, total)}
     </span>
   );
   const percent = (value: number) => (
-    <span className="font-medium text-foreground">
+    <span className="font-bold text-foreground">
       {(value / total).toLocaleString("en", {
         style: "percent",
         maximumFractionDigits: 0,
@@ -218,12 +231,13 @@ const ContributionSummary = ({
   // With a handful of members the top one says the most, with many the top 5 together
   if (users.length <= 5) {
     const top = sorted[0];
+
     return (
-      <p className="text-sm text-neutral-500">
+      <p>
         <Link
           to="/players/$playerName"
           params={{ playerName: top.name }}
-          className="font-medium text-foreground hover:underline"
+          className="font-bold text-foreground transition-colors hover:text-brand-red"
         >
           {splitPlayerName(top.name).name}
         </Link>{" "}
@@ -236,8 +250,9 @@ const ContributionSummary = ({
   const topFive = sorted
     .slice(0, 5)
     .reduce((sum, user) => sum + value(user), 0);
+
   return (
-    <p className="text-sm text-neutral-500">
+    <p>
       The top 5 account for {percent(topFive)} of these members' combined{" "}
       {combined}.
     </p>

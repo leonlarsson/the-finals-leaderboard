@@ -1,4 +1,4 @@
-import { useSearch } from "@tanstack/react-router";
+import { getRouteApi, useSearch } from "@tanstack/react-router";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -11,8 +11,8 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { Fragment, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { Fragment, ReactNode, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -21,8 +21,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Club } from "@/types";
 import Loading from "../Loading";
 import ClubsDataTableToolbar from "./ClubsDataTableToolbar";
+import { ClubsMobileList } from "./ClubsMobileList";
 import { DataTablePagination } from "./DataTablePagination";
 
 interface DataTableProps<TData, TValue> {
@@ -32,23 +34,28 @@ interface DataTableProps<TData, TValue> {
   };
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  /** Name of the combined stat, shown under it in the phone layout. */
+  valueLabel: string;
 }
 
 export function ClubsDataTable<TData, TValue>({
   queryState,
   columns,
   data,
+  valueLabel,
 }: DataTableProps<TData, TValue>) {
   const { clubTag } = useSearch({
     from: "/",
     select: ({ clubTag }) => ({ clubTag }),
   });
+
   const [sorting, setSorting] = useState<SortingState>([
     {
       id: "rank",
       desc: true,
     },
   ]);
+
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
     { id: "clubTag", value: clubTag ?? "" },
   ]);
@@ -77,25 +84,60 @@ export function ClubsDataTable<TData, TValue>({
     },
   });
 
-  const ref = useHotkeys<HTMLTableElement>(["ArrowLeft", "ArrowRight"], (e) => {
-    if (e.key === "ArrowLeft" && table.getCanPreviousPage()) {
-      table.previousPage();
-    }
+  const navigate = getRouteApi("/").useNavigate();
+  const listTopRef = useRef<HTMLDivElement>(null);
 
-    if (e.key === "ArrowRight" && table.getCanNextPage()) {
-      table.nextPage();
-    }
-  });
+  const tagFilter = String(
+    table.getColumn("clubTag")?.getFilterValue() ?? "",
+  ).replace(/^exactCt:/, "");
+
+  const clearFilter = () => {
+    table.resetColumnFilters(true);
+
+    navigate({ search: (prev) => ({ ...prev, clubTag: undefined }) });
+  };
+
+  const emptyState: ReactNode = tagFilter ? (
+    <div className="flex flex-col items-center gap-3">
+      <p className="text-muted-foreground">
+        No clubs match &ldquo;{tagFilter}&rdquo;.
+      </p>
+
+      <Button variant="outline" size="sm" onClick={clearFilter}>
+        Clear filter
+      </Button>
+    </div>
+  ) : (
+    <p className="text-muted-foreground">No clubs to show.</p>
+  );
 
   return (
     <div className="space-y-3">
       <ClubsDataTableToolbar table={table} />
 
-      <div className="space-y-2">
-        <DataTablePagination table={table} type="clubs" />
+      <div ref={listTopRef} className="scroll-mt-4 space-y-2">
+        {(queryState.isLoading ||
+          table.getFilteredRowModel().rows.length > 0) && (
+          <DataTablePagination
+            table={table}
+            type="clubs"
+            isLoading={queryState.isLoading}
+            hotkeys
+          />
+        )}
 
-        <div className="rounded-md border">
-          <Table className="min-w-[800px] outline-none" tabIndex={-1} ref={ref}>
+        <div className="md:hidden">
+          <ClubsMobileList
+            clubs={table.getRowModel().rows.map((row) => row.original as Club)}
+            isLoading={queryState.isLoading}
+            skeletonRows={table.getState().pagination.pageSize}
+            valueLabel={valueLabel}
+            emptyState={emptyState}
+          />
+        </div>
+
+        <div className="max-md:hidden">
+          <Table className="min-w-[600px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-inherit">
@@ -135,12 +177,12 @@ export function ClubsDataTable<TData, TValue>({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-24 text-center"
+                    className="h-32 text-center"
                   >
                     {queryState.isLoading ? (
                       <Loading justifyCenter />
                     ) : (
-                      "No results."
+                      emptyState
                     )}
                   </TableCell>
                 </TableRow>
@@ -149,7 +191,14 @@ export function ClubsDataTable<TData, TValue>({
           </Table>
         </div>
 
-        <DataTablePagination table={table} type="clubs" />
+        {(queryState.isLoading || table.getPageCount() > 1) && (
+          <DataTablePagination
+            table={table}
+            type="clubs"
+            isLoading={queryState.isLoading}
+            scrollTarget={listTopRef}
+          />
+        )}
       </div>
     </div>
   );

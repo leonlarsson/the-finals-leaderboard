@@ -10,6 +10,7 @@ export default ({ league, size = 60 }: LeagueImageProps) => {
       draggable={false}
       title={`${league} league`}
       width={size}
+      height={size}
       alt={`${league} league`}
       src={`/images/leagues/${league.toLowerCase().replace(" ", "-")}.png`}
     />

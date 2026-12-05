@@ -1,11 +1,14 @@
 import { ChevronDown, ChevronUp, PieChartIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { AppBarChart } from "@/components/AppBarChart";
 import { ErrorState } from "@/components/ErrorState";
 import { PlayStationIcon, SteamIcon, XboxIcon } from "@/components/icons";
 import { LeaderboardCombobox } from "@/components/LeaderboardCombobox";
 import LeagueImage from "@/components/LeagueImage";
+import { leagueColor } from "@/components/LeaguePips";
+import { PanelSection } from "@/components/panels/PanelParts";
 import { SponsorImage } from "@/components/SponsorImage";
+import { cn } from "@/lib/utils";
 import { BaseUserWithExtras } from "@/types";
 import { ClubApiClub } from "@/utils/clubApi";
 import {
@@ -18,18 +21,22 @@ import {
 } from "@/utils/leaderboards";
 import leagues from "@/utils/leagues";
 import { splitPlayerName } from "@/utils/playerName";
+import { rankAxis, rankToBarValue } from "@/utils/rankScale";
 import { ClubEmptyState } from "./ClubEmptyState";
+import { ClubTileBody, clubTileClass } from "./ClubSummaryCards";
 import { currentSeason, stripSeasonPrefix } from "./clubSeason";
-import {
-  clubRankChartScale,
-  formatClubValue,
-  isRankedSeasonLeaderboard,
-} from "./clubValue";
+import { formatClubValue, isRankedSeasonLeaderboard } from "./clubValue";
 import {
   ClubLeaderboardsResult,
   useClubLeaderboard,
   useClubLeaderboards,
 } from "./useClubLeaderboard";
+
+const chartClass = "h-[300px]";
+
+// Capped so a long line wraps instead of widening the page on phones
+const tooltipClass =
+  "flex max-w-56 flex-col gap-1 border bg-popover p-2 text-sm shadow-lg";
 
 type ClubStatsTabProps = {
   club: ClubApiClub;
@@ -50,9 +57,6 @@ export const ClubStatsTab = ({
   // Same queries as the Player ranks tab, so switching between them is instant
   const queries = useClubLeaderboards(seasonLbIds, clubTag);
 
-  // Works for clubs that aren't active this season too
-  const seasonHistory = <ClubRankBySeason club={club} />;
-
   // Leagues and rank brackets can be picked per season, from the ranked leaderboards the club is on
   const rankedLbIds = useMemo(
     () =>
@@ -63,15 +67,16 @@ export const ClubStatsTab = ({
       ),
     [memberLbIds],
   );
-  const seasonBreakdown =
-    rankedLbIds.length > 0 ? (
-      <SeasonBreakdown clubTag={clubTag} rankedLbIds={rankedLbIds} />
-    ) : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      {seasonHistory}
-      {seasonBreakdown}
+    <div className="flex flex-col gap-10">
+      {/* Works for clubs that aren't active this season too */}
+      <ClubRankBySeason club={club} />
+
+      {rankedLbIds.length > 0 && (
+        <SeasonBreakdown clubTag={clubTag} rankedLbIds={rankedLbIds} />
+      )}
+
       <CurrentSeasonStats seasonLbIds={seasonLbIds} queries={queries} />
     </div>
   );
@@ -106,18 +111,16 @@ const CurrentSeasonStats = ({
 
   if (queries.isLoading) {
     return (
-      <div className="flex flex-col gap-6">
-        {[120, 320, 80].map((height, i) => (
-          <div
-            key={i}
-            className="rounded-md bg-neutral-100 p-4 dark:bg-neutral-900/50"
-          >
-            <div className="h-5 w-24 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
-            <div className="mt-2 h-4 w-64 max-w-full animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
-            <div
-              className="mt-4 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
-              style={{ height }}
-            />
+      <div className="flex flex-col gap-10">
+        {[120, 320].map((height, i) => (
+          <div key={i} className="flex flex-col gap-3">
+            <div className="h-6 w-40 animate-pulse bg-muted" />
+
+            <div className="h-4 w-64 max-w-full animate-pulse bg-muted" />
+
+            <div className="border bg-card p-4 sm:p-5">
+              <div className="animate-pulse bg-muted" style={{ height }} />
+            </div>
           </div>
         ))}
       </div>
@@ -144,28 +147,40 @@ const CurrentSeasonStats = ({
       {rankedRows.some((user) => user.change !== undefined) && (
         <Movement rows={rankedRows} />
       )}
+
       <ModePopularity
         modes={seasonLbIds.map((id) => ({ id, members: rowsFor(id).length }))}
       />
-      {sponsorRows.length > 0 && <SponsorSplit rows={sponsorRows} />}
-      {allRows.length > 0 && <PlatformSplit rows={allRows} />}
+
+      {(sponsorRows.length > 0 || allRows.length > 0) && (
+        <div className="grid gap-10 md:grid-cols-2 md:gap-4">
+          {sponsorRows.length > 0 && <SponsorSplit rows={sponsorRows} />}
+
+          {allRows.length > 0 && <PlatformSplit rows={allRows} />}
+        </div>
+      )}
     </>
   );
 };
 
-const StatsBox = ({
-  title,
-  description,
+/** Tiles in two columns on phones, so short numbers don't each take a full row */
+const TileGrid = ({
+  columns,
   children,
 }: {
-  title: React.ReactNode;
-  description: string;
-  children: React.ReactNode;
+  columns: 2 | 4;
+  children: ReactNode;
 }) => (
-  <div className="rounded-md bg-neutral-100 p-4 text-sm dark:bg-neutral-900/50">
-    <div className="mb-1 text-lg font-medium">{title}</div>
-    <p className="mb-2 text-neutral-500">{description}</p>
+  <div
+    className={cn("grid grid-cols-2 gap-2", columns === 4 && "lg:grid-cols-4")}
+  >
     {children}
+  </div>
+);
+
+const Tile = (props: Parameters<typeof ClubTileBody>[0]) => (
+  <div className={clubTileClass}>
+    <ClubTileBody {...props} />
   </div>
 );
 
@@ -178,27 +193,36 @@ const LeagueChart = ({
 }) => {
   const leagueNames =
     (leagues as Record<string, string[] | undefined>)[leaderboardId] ?? [];
+  const counts = leagueNames.map((league) => ({
+    name: league,
+    Members: rows.filter((user) => user.league === league).length,
+  }));
+
+  // Skip the empty low leagues so the populated ones get the width
+  const first = counts.findIndex((count) => count.Members > 0);
+
   return (
     <AppBarChart
-      className="h-[300px]"
-      data={leagueNames.map((league) => ({
-        name: league,
-        Members: rows.filter((user) => user.league === league).length,
-      }))}
+      className={chartClass}
+      data={first > 0 ? counts.slice(first) : counts}
       dataKey="Members"
+      barColor={(entry) => leagueColor(String(entry.name))}
       yAxisFormatter={(v) => v.toLocaleString("en")}
       allowDecimals={false}
       tooltip={({ label, payload }) => {
         const amount = payload?.[0]?.value as number | undefined;
+
         return (
-          <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-sm dark:bg-black">
-            <div className="flex items-center gap-1">
+          <div className={tooltipClass}>
+            <div className="flex items-center gap-1.5">
               {/* The tooltip also renders without a hovered league */}
               {leagueNames.includes(label as string) && (
-                <LeagueImage league={label as string} size={30} />
+                <LeagueImage league={label as string} size={28} />
               )}
-              <span className="font-medium">{label}</span>
+
+              <span className="font-bold">{label}</span>
             </div>
+
             {typeof amount === "number" && (
               <span>
                 {amount.toLocaleString("en")}{" "}
@@ -212,58 +236,102 @@ const LeagueChart = ({
   );
 };
 
+/** A list row with an icon, a name, a share bar and a count on the right */
+const SplitRow = ({
+  icon,
+  label,
+  share,
+  value,
+  sub,
+}: {
+  icon: ReactNode;
+  label: string;
+  /** 0 to 1, drawn as a bar under the name */
+  share: number;
+  value: string;
+  sub?: string;
+}) => (
+  <li className="flex min-h-14 items-center gap-3 border-b px-3 py-2.5 last:border-b-0 sm:px-4">
+    <span className="flex w-7 shrink-0 justify-center">{icon}</span>
+
+    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="truncate text-sm font-bold leading-none">{label}</span>
+
+      <span className="h-1 bg-muted">
+        <span
+          className="block h-full bg-brand-red"
+          style={{ width: `${Math.round(share * 100)}%` }}
+        />
+      </span>
+    </span>
+
+    <span className="flex shrink-0 flex-col items-end gap-1 text-right leading-none">
+      <span className="text-sm font-bold tabular-nums">{value}</span>
+
+      {sub && (
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {sub}
+        </span>
+      )}
+    </span>
+  </li>
+);
+
 const SponsorSplit = ({ rows }: { rows: BaseUserWithExtras[] }) => {
   const sponsors = Object.entries(
     rows.reduce<Record<string, { members: number; fans: number }>>(
       (acc, user) => {
         if (!user.sponsor) return acc;
+
         acc[user.sponsor] ??= { members: 0, fans: 0 };
         acc[user.sponsor].members += 1;
         acc[user.sponsor].fans += user.fans ?? 0;
+
         return acc;
       },
       {},
     ),
   ).sort(([, a], [, b]) => b.members - a.members || b.fans - a.fans);
+  const signed = sponsors.reduce((sum, [, { members }]) => sum + members, 0);
 
   return (
-    <StatsBox
+    <PanelSection
       title="Sponsors"
       description="Which sponsors the club's members picked this season."
+      bare
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="border bg-card">
         {sponsors.map(([sponsor, { members, fans }]) => (
-          <div
+          <SplitRow
             key={sponsor}
-            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-black"
-          >
-            <SponsorImage sponsor={sponsor} size={48} />
-            <div className="flex flex-col">
-              <span className="font-medium">{sponsor}</span>
-              <span className="text-neutral-600 dark:text-neutral-400">
-                {members.toLocaleString("en")}{" "}
-                {members === 1 ? "member" : "members"} ·{" "}
-                {fans.toLocaleString("en")} fans
-              </span>
-            </div>
-          </div>
+            icon={<SponsorImage sponsor={sponsor} size={24} useIcon />}
+            label={sponsor}
+            share={signed ? members / signed : 0}
+            value={`${members.toLocaleString("en")} ${members === 1 ? "member" : "members"}`}
+            sub={`${fans.toLocaleString("en")} fans`}
+          />
         ))}
-      </div>
-    </StatsBox>
+      </ol>
+    </PanelSection>
   );
 };
 
 const PlatformSplit = ({ rows }: { rows: BaseUserWithExtras[] }) => {
   // A member can show up on several leaderboards and link several platforms
   const platformsByMember = new Map<string, Set<string>>();
+
   for (const user of rows) {
     const key = user.name.toLowerCase();
+
     if (!platformsByMember.has(key)) platformsByMember.set(key, new Set());
+
     const memberPlatforms = platformsByMember.get(key)!;
+
     if (user.steamName) memberPlatforms.add("steam");
     if (user.xboxName) memberPlatforms.add("xbox");
     if (user.psnName) memberPlatforms.add("psn");
   }
+
   const count = (platform: string) =>
     Array.from(platformsByMember.values()).filter((set) => set.has(platform))
       .length;
@@ -275,55 +343,27 @@ const PlatformSplit = ({ rows }: { rows: BaseUserWithExtras[] }) => {
   ];
 
   return (
-    <StatsBox
+    <PanelSection
       title="Platforms"
       description="Linked platform accounts. Members can have more than one."
+      bare
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <ol className="border bg-card">
         {platformCards.map(({ label, icon: Icon, members }) => (
-          <div
+          <SplitRow
             key={label}
-            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-black"
-          >
-            <Icon className="size-6" />
-            <div className="flex flex-col">
-              <span className="font-medium">{label}</span>
-              <span className="text-neutral-600 dark:text-neutral-400">
-                {members.toLocaleString("en")}{" "}
-                {members === 1 ? "member" : "members"}
-              </span>
-            </div>
-          </div>
+            icon={<Icon className="size-5" />}
+            label={label}
+            share={
+              platformsByMember.size ? members / platformsByMember.size : 0
+            }
+            value={`${members.toLocaleString("en")} ${members === 1 ? "member" : "members"}`}
+          />
         ))}
-      </div>
-    </StatsBox>
+      </ol>
+    </PanelSection>
   );
 };
-
-/** A small number card inside a stats box */
-const MiniStat = ({
-  label,
-  value,
-  detail,
-  valueClassName,
-}: {
-  label: string;
-  value: React.ReactNode;
-  detail?: React.ReactNode;
-  valueClassName?: string;
-}) => (
-  <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-black">
-    <span className="font-medium text-neutral-500">{label}</span>
-    <span className={`text-lg font-semibold ${valueClassName ?? ""}`}>
-      {value}
-    </span>
-    {detail && (
-      <span className="truncate text-neutral-600 dark:text-neutral-400">
-        {detail}
-      </span>
-    )}
-  </div>
-);
 
 /** The club's rank among all clubs on each season's ranked leaderboard, oldest season first */
 const ClubRankBySeason = ({ club }: { club: ClubApiClub }) => {
@@ -339,39 +379,38 @@ const ClubRankBySeason = ({ club }: { club: ClubApiClub }) => {
   // One season isn't a trend
   if (seasons.length < 2) return null;
 
-  const rankScale = clubRankChartScale(
-    seasons.map((season) => season.clubRank),
-  );
-
   return (
-    <StatsBox
+    <PanelSection
       title="Club rank by season"
-      description="The club's rank among all clubs on each season's ranked leaderboard. Lower rank is better."
+      description="The club's rank among all clubs on each season's ranked leaderboard. Taller bar, better finish."
     >
       <AppBarChart
-        className="h-[300px]"
+        className={chartClass}
         data={seasons.map((season) => ({
           name: leaderboards[season.webId as LeaderboardId].nameShort,
-          Rank: rankScale.toBarValue(season.clubRank),
+          Rank: rankToBarValue(season.clubRank),
         }))}
         dataKey="Rank"
-        yAxisFormatter={rankScale.formatTick}
-        valueDomain={rankScale.domain}
-        allowDecimals={false}
+        yAxisFormatter={rankAxis.formatter}
+        valueDomain={rankAxis.domain}
+        yAxisTicks={rankAxis.ticks}
         tooltip={({ label }) => {
           const season = seasons.find(
             (s) => leaderboards[s.webId as LeaderboardId].nameShort === label,
           );
+
           return (
-            <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-sm dark:bg-black">
-              <span className="font-medium">
+            <div className={tooltipClass}>
+              <span className="font-bold">
                 {season ? getSeasonGroup(season.webId) : label}
               </span>
+
               {season && (
                 <span>Club rank #{season.clubRank.toLocaleString("en")}</span>
               )}
+
               {season && (
-                <span className="text-neutral-500">
+                <span className="text-muted-foreground">
                   {season.memberCount.toLocaleString("en")}{" "}
                   {season.memberCount === 1 ? "member" : "members"} ·{" "}
                   {formatClubValue(season.webId, season.totalValue)}
@@ -381,7 +420,7 @@ const ClubRankBySeason = ({ club }: { club: ClubApiClub }) => {
           );
         }}
       />
-    </StatsBox>
+    </PanelSection>
   );
 };
 
@@ -398,30 +437,32 @@ const RankBrackets = ({ rows }: { rows: BaseUserWithExtras[] }) => {
     : undefined;
 
   return (
-    <div>
-      <div className="mb-2 font-medium">Rank brackets</div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="flex flex-col gap-2">
+      <TileGrid columns={4}>
         {brackets.map((bracket) => (
-          <MiniStat
+          <Tile
             key={bracket}
             label={`Top ${bracket >= 1_000 ? `${bracket / 1_000}K` : bracket}`}
             value={rows
               .filter((user) => user.rank <= bracket)
               .length.toLocaleString("en")}
+            sub="Members"
           />
         ))}
-      </div>
+      </TileGrid>
+
       {bestScore !== undefined && averageScore !== undefined && (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <MiniStat
+        <TileGrid columns={2}>
+          <Tile
             label="Best rank score"
             value={bestScore.toLocaleString("en")}
           />
-          <MiniStat
+
+          <Tile
             label="Average rank score"
             value={averageScore.toLocaleString("en")}
           />
-        </div>
+        </TileGrid>
       )}
     </div>
   );
@@ -442,57 +483,60 @@ const Movement = ({ rows }: { rows: BaseUserWithExtras[] }) => {
     undefined,
   );
 
-  const up = "text-indigo-400 dark:text-indigo-300";
-  const down = "text-red-500";
-
   return (
-    <StatsBox
+    <PanelSection
       title="Last 24 hours"
       description={`How the club's members moved on ${leaderboards[defaultLeaderboardId].name}.`}
+      bare
     >
       {/* No "unchanged" count: ranks shift whenever others play, so it's practically always 0.
           No summed change either: one jump from outside the top 10K outweighs everyone else */}
-      <div className="grid grid-cols-2 gap-3">
-        <MiniStat
+      <TileGrid columns={4}>
+        <Tile
           label="Climbed"
           value={climbed.length.toLocaleString("en")}
-          valueClassName={climbed.length > 0 ? up : undefined}
+          valueClassName={climbed.length > 0 ? "text-up" : undefined}
+          sub="Members"
         />
-        <MiniStat
+
+        <Tile
           label="Dropped"
           value={dropped.length.toLocaleString("en")}
-          valueClassName={dropped.length > 0 ? down : undefined}
+          valueClassName={dropped.length > 0 ? "text-brand-red" : undefined}
+          sub="Members"
         />
-      </div>
-      {(biggestClimb || biggestDrop) && (
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {biggestClimb && (
-            <MiniStat
-              label="Biggest climb"
-              value={
-                <span className={`inline-flex items-center ${up}`}>
-                  <ChevronUp className="size-5" />
-                  {biggestClimb.change.toLocaleString("en")}
-                </span>
-              }
-              detail={splitPlayerName(biggestClimb.name).name}
-            />
-          )}
-          {biggestDrop && (
-            <MiniStat
-              label="Biggest drop"
-              value={
-                <span className={`inline-flex items-center ${down}`}>
-                  <ChevronDown className="size-5" />
-                  {Math.abs(biggestDrop.change).toLocaleString("en")}
-                </span>
-              }
-              detail={splitPlayerName(biggestDrop.name).name}
-            />
-          )}
-        </div>
-      )}
-    </StatsBox>
+
+        {biggestClimb && (
+          <Tile
+            label="Biggest climb"
+            value={
+              <span className="inline-flex items-center text-up">
+                <ChevronUp className="size-6 shrink-0" strokeWidth={3} />
+
+                {biggestClimb.change.toLocaleString("en")}
+              </span>
+            }
+            sub={splitPlayerName(biggestClimb.name).name}
+            subTitle={biggestClimb.name}
+          />
+        )}
+
+        {biggestDrop && (
+          <Tile
+            label="Biggest drop"
+            value={
+              <span className="inline-flex items-center text-brand-red">
+                <ChevronDown className="size-6 shrink-0" strokeWidth={3} />
+
+                {Math.abs(biggestDrop.change).toLocaleString("en")}
+              </span>
+            }
+            sub={splitPlayerName(biggestDrop.name).name}
+            subTitle={biggestDrop.name}
+          />
+        )}
+      </TileGrid>
+    </PanelSection>
   );
 };
 
@@ -503,16 +547,17 @@ const ModePopularity = ({
   modes: { id: LeaderboardId; members: number }[];
 }) => {
   if (modes.length < 2) return null;
+
   const sorted = [...modes].sort((a, b) => b.members - a.members);
 
   return (
-    <StatsBox
+    <PanelSection
       title="Leaderboards"
       description={`Members in the top 10K of each ${currentSeason} leaderboard.`}
     >
       <AppBarChart
         orientation="bars"
-        className="h-[320px]"
+        className={cn(chartClass, "h-[320px]")}
         data={sorted.map(({ id, members }) => ({
           name: stripSeasonPrefix(leaderboards[id].name, currentSeason),
           Members: members,
@@ -520,12 +565,14 @@ const ModePopularity = ({
         dataKey="Members"
         xAxisFormatter={(v) => v.toLocaleString("en")}
         allowDecimals={false}
-        yAxisWidth={130}
+        yAxisWidth={120}
         tooltip={({ label, payload }) => {
           const amount = payload?.[0]?.value as number | undefined;
+
           return (
-            <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-sm dark:bg-black">
-              <span className="font-medium">{label}</span>
+            <div className={tooltipClass}>
+              <span className="font-bold">{label}</span>
+
               {typeof amount === "number" && (
                 <span>
                   {amount.toLocaleString("en")}{" "}
@@ -536,11 +583,11 @@ const ModePopularity = ({
           );
         }}
       />
-    </StatsBox>
+    </PanelSection>
   );
 };
 
-/** Leagues and rank brackets for one season, picked in the box title like the main Clubs panel */
+/** Leagues and rank brackets for one season, picked next to the section title */
 const SeasonBreakdown = ({
   clubTag,
   rankedLbIds,
@@ -561,22 +608,21 @@ const SeasonBreakdown = ({
   const seasonName = leaderboards[selectedLbId].name;
 
   return (
-    <StatsBox
-      title={
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <LeaderboardCombobox
-            currentLeaderboard={leaderboards[selectedLbId]}
-            onSelect={setSelectedLbId}
-            availableIds={rankedLbIdSet}
-          />
-          <span>leagues and ranks</span>
-        </div>
-      }
+    <PanelSection
+      title="Leagues and ranks"
       description={
         query.data
           ? `${rows.length.toLocaleString("en")} ${rows.length === 1 ? "member" : "members"} in the top 10K of ${seasonName}.`
           : `Members in the top 10K of ${seasonName}.`
       }
+      aside={
+        <LeaderboardCombobox
+          currentLeaderboard={leaderboards[selectedLbId]}
+          onSelect={setSelectedLbId}
+          availableIds={rankedLbIdSet}
+        />
+      }
+      bare
     >
       {query.isError ? (
         <ErrorState
@@ -584,13 +630,22 @@ const SeasonBreakdown = ({
           onRetry={() => query.refetch()}
         />
       ) : query.isLoading ? (
-        <div className="h-[420px] animate-pulse rounded-md bg-neutral-200 dark:bg-neutral-700" />
+        <div className="flex flex-col gap-2">
+          <div className="border bg-card p-4 sm:p-5">
+            <div className="h-[300px] animate-pulse bg-muted" />
+          </div>
+
+          <div className="h-[180px] animate-pulse border bg-card" />
+        </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          <LeagueChart rows={rows} leaderboardId={selectedLbId} />
+        <div className="flex flex-col gap-2">
+          <div className="border bg-card p-4 sm:p-5">
+            <LeagueChart rows={rows} leaderboardId={selectedLbId} />
+          </div>
+
           <RankBrackets rows={rows} />
         </div>
       )}
-    </StatsBox>
+    </PanelSection>
   );
 };

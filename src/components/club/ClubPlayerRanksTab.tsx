@@ -6,6 +6,9 @@ import { ClubSeasonRanksView } from "./ClubSeasonRanksView";
 import { PlayerRanksView } from "./clubSearch";
 import { currentSeason } from "./clubSeason";
 
+const viewTabClass =
+  "px-3 text-[15px] max-[360px]:px-2 max-[360px]:text-sm sm:px-4";
+
 type ClubPlayerRanksTabProps = {
   club: ClubApiClub;
   clubTag: string;
@@ -32,16 +35,20 @@ export const ClubPlayerRanksTab = ({
   onSelectLeaderboard,
 }: ClubPlayerRanksTabProps) => {
   return (
-    <div className="space-y-3">
-      {/* Same switch style as the platform selection on the main page */}
+    <div className="flex flex-col gap-4">
       <Tabs
         className="select-none"
         value={view}
         onValueChange={(value) => onSelectView(value as PlayerRanksView)}
       >
-        <TabsList className="h-9">
-          <TabsTrigger value="season">{currentSeason}</TabsTrigger>
-          <TabsTrigger value="leaderboard">By leaderboard</TabsTrigger>
+        <TabsList className="flex w-full justify-start border-b">
+          <TabsTrigger value="season" className={viewTabClass}>
+            {currentSeason}
+          </TabsTrigger>
+
+          <TabsTrigger value="leaderboard" className={viewTabClass}>
+            By leaderboard
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 

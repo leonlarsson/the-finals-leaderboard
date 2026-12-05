@@ -1,5 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { Table } from "@tanstack/react-table";
+import { cn } from "@/lib/utils";
 import { Input } from "../ui/input";
 
 type Props<TData> = {
@@ -7,37 +8,52 @@ type Props<TData> = {
 };
 
 export default function <TData>({ table }: Props<TData>) {
-  const { useSearch, useNavigate } = getRouteApi("/");
-  const clubTag = useSearch({
-    select: ({ clubTag }) => clubTag ?? "",
-  });
-  const navigate = useNavigate();
+  const navigate = getRouteApi("/").useNavigate();
 
   const clubTagColumn = table.getColumn("clubTag")!;
 
+  // Club pages link here with "exactCt:TAG" to match that one tag only
+  const isExact = String(clubTagColumn.getFilterValue() ?? "").startsWith(
+    "exactCt:",
+  );
+
   return (
     <div className="flex flex-wrap gap-2">
-      <Input
-        type="search"
-        className="max-w-xs select-none data-[active=true]:border-black/50 dark:data-[active=true]:border-white/50"
-        data-active={!!table.getColumn("clubTag")?.getFilterValue()}
-        placeholder="Filter club tags..."
-        maxLength={20}
-        defaultValue={clubTag}
-        onChange={(event) => {
-          clubTagColumn.setFilterValue(event.target.value);
+      <div className="relative w-full sm:max-w-xs">
+        <Input
+          type="search"
+          className={cn(
+            "select-none data-[active=true]:border-foreground",
+            isExact && "pr-16",
+          )}
+          data-active={!!clubTagColumn.getFilterValue()}
+          placeholder="Filter club tags..."
+          maxLength={20}
+          value={String(clubTagColumn.getFilterValue() ?? "").replace(
+            /^exactCt:/,
+            "",
+          )}
+          onChange={(event) => {
+            clubTagColumn.setFilterValue(event.target.value);
 
-          navigate({
-            viewTransition: true,
-            search: (prev) => ({
-              ...prev,
-              clubTag: event.target.value.length
-                ? event.target.value
-                : undefined,
-            }),
-          });
-        }}
-      />
+            navigate({
+              viewTransition: true,
+              search: (prev) => ({
+                ...prev,
+                clubTag: event.target.value.length
+                  ? event.target.value
+                  : undefined,
+              }),
+            });
+          }}
+        />
+
+        {isExact && (
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 border px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none text-muted-foreground">
+            Exact
+          </span>
+        )}
+      </div>
     </div>
   );
 }

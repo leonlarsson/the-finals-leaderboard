@@ -1,7 +1,7 @@
 // Borrowed from https://ui.shadcn.com/docs/components/data-table#column-header
 
 import { Column } from "@tanstack/react-table";
-import { MenuIcon, SortAscIcon, SortDescIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import {
@@ -34,19 +34,21 @@ export function DataTableColumnHeader<TData, TValue>({
             <Button
               variant="ghost"
               size="sm"
-              className="-ml-3 h-8 data-[state=open]:bg-accent"
+              className="-ml-2 h-7 gap-1.5 px-2 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=open]:bg-accent [&_svg]:size-3.5"
               onClick={() => column.toggleSorting()}
             >
               <span>{title}</span>
+
               {column.getIsSorted() === "asc" ? (
-                <SortAscIcon className="size-4" />
+                <ArrowUpIcon className="text-brand-red" />
               ) : column.getIsSorted() === "desc" ? (
-                <SortDescIcon className="size-4" />
+                <ArrowDownIcon className="text-brand-red" />
               ) : (
-                <MenuIcon className="size-4" />
+                <ArrowUpDownIcon className="opacity-40" />
               )}
             </Button>
           </TooltipTrigger>
+
           <TooltipContent>
             Click to {(() => {
               switch (column.getNextSortingOrder()) {

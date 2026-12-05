@@ -58,6 +58,16 @@ export const searchClubs = async (
   });
   if (!res.ok) throw new Error("Failed to search clubs");
   const data = (await res.json()) as { clubs: ClubApiClub[] };
+
+  // The API's partial search is an unescaped SQL LIKE, so `_` and `%` match anything
+  if (!options?.exactMatch && /[_%]/.test(query)) {
+    const needle = query.toLowerCase();
+
+    return data.clubs.filter((club) =>
+      club.clubTag.toLowerCase().includes(needle),
+    );
+  }
+
   return data.clubs;
 };
 

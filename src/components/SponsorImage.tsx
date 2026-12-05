@@ -151,6 +151,8 @@ export const SponsorImage = ({
       draggable={false}
       title={`${sponsor} sponsor`}
       width={size}
+      // Icons are square, wordmarks are 641x238
+      height={useIcon ? size : Math.round((size * 238) / 641)}
       alt={`${sponsor} sponsor`}
       src={`/images/sponsors/sponsor-${sponsor.toLowerCase().replace(" ", "_")}${useIcon ? "-icon" : ""}.png`}
     />

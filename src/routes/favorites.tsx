@@ -1,13 +1,12 @@
 import { useQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowLeftIcon,
   StarIcon,
   TrophyIcon,
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type ClubResult, ClubResultCard } from "@/components/ClubResultCard";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -16,21 +15,24 @@ import {
   PlayerResultCard,
 } from "@/components/PlayerResultCard";
 import { SearchSkeletons } from "@/components/SearchSkeletons";
+import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
+import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useLeaderboardFavorites } from "@/hooks/useLeaderboardFavorites";
+import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
 import {
   apiIdToWebId,
   defaultLeaderboardId,
+  getSeasonGroup,
   Leaderboard,
   LeaderboardId,
   leaderboards,
 } from "@/utils/leaderboards";
-import { modKeyLabel } from "@/utils/platform";
-import { fetchPlayer } from "@/utils/playerApi";
+import { byRecency, fetchPlayer } from "@/utils/playerApi";
 
 export const Route = createFileRoute("/favorites")({
   component: RouteComponent,
@@ -50,9 +52,11 @@ function RouteComponent() {
     toggleLeaderboardFavorite,
     clearLeaderboardFavorites,
   } = useLeaderboardFavorites();
+  const { officialClubNames } = useCurrentStandings();
 
   useEffect(() => {
     document.title = "Favorites · Enhanced Leaderboard – THE FINALS";
+
     return () => {
       document.title = "Enhanced Leaderboard – THE FINALS";
     };
@@ -85,12 +89,16 @@ function RouteComponent() {
     () =>
       favorites.map((name, i) => {
         const data = playerQueries[i]?.data;
+
+        // Newest rows first, so the club and platform names are current
         const appearances = (data?.leaderboards ?? [])
+          .toSorted(byRecency)
           .map((entry) => {
             const webId = apiIdToWebId(entry.leaderboardId);
             const lb = leaderboards[webId as LeaderboardId] as
               | Leaderboard
               | undefined;
+
             return lb
               ? { lb, user: entry as unknown as BaseUserWithExtras }
               : undefined;
@@ -99,7 +107,9 @@ function RouteComponent() {
             (e): e is { lb: Leaderboard; user: BaseUserWithExtras } =>
               e !== undefined,
           );
+
         const firstUser = appearances[0]?.user;
+
         return {
           name,
           clubTag: firstUser?.clubTag,
@@ -115,38 +125,33 @@ function RouteComponent() {
     [favorites, playerQueries],
   );
 
-  const leaderboardResults = useMemo(
+  // Config order rather than starring order, so seasons stay grouped newest first
+  const leaderboardResults = useMemo<Leaderboard[]>(
     () =>
-      leaderboardFavorites
-        .map((id) => leaderboards[id] as Leaderboard | undefined)
-        .filter((lb) => lb !== undefined),
+      Object.values(leaderboards).filter((lb) =>
+        leaderboardFavorites.includes(lb.id as LeaderboardId),
+      ),
     [leaderboardFavorites],
   );
 
+  // A club the API no longer knows still gets a card, so it can be unstarred
   const clubResults = useMemo<ClubResult[]>(
     () =>
-      clubFavorites
-        .map((_, i) => {
-          const club = clubQueries[i]?.data;
-          if (!club) return null;
-          return {
-            ...club,
-            bestRank: club.leaderboards.length
-              ? Math.min(...club.leaderboards.map((lb) => lb.clubRank))
-              : Infinity,
-          };
-        })
-        .filter((c): c is ClubResult => c !== null),
-    [clubFavorites, clubQueries],
-  );
+      clubFavorites.map((tag, i) => {
+        const club = clubQueries[i]?.data ?? {
+          clubTag: tag,
+          members: [],
+          leaderboards: [],
+        };
 
-  const backLink = (
-    <Link
-      to="/"
-      className="flex w-fit items-center gap-1 font-medium hover:underline"
-    >
-      <ArrowLeftIcon size={20} /> Back to leaderboards
-    </Link>
+        return {
+          ...club,
+          bestRank: club.leaderboards.length
+            ? Math.min(...club.leaderboards.map((lb) => lb.clubRank))
+            : Infinity,
+        };
+      }),
+    [clubFavorites, clubQueries],
   );
 
   if (
@@ -155,52 +160,72 @@ function RouteComponent() {
     leaderboardFavorites.length === 0
   ) {
     return (
-      <PageWrapper backLink={backLink}>
-        <div className="flex flex-col gap-6">
-          <div className="text-2xl font-medium">Favorites</div>
-          <p className="text-neutral-500">
-            You haven't saved any players, clubs, or leaderboards yet.
+      <PageWrapper
+        title="Favorites"
+        meta="Players, clubs and leaderboards you have starred. Stored in this browser."
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-muted-foreground">
+            Nothing starred yet. Here is where to find the stars.
           </p>
-          <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-            <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
-              How to add favorites:
-            </p>
-            <ul className="flex flex-col gap-1.5 text-sm text-neutral-500">
-              <li>• Search for a player or club and open their profile</li>
-              <li>
-                • Click the <StarIcon className="inline size-3" /> button on
-                their profile page, or the{" "}
-                <StarIcon className="inline size-3" /> in any search result
-              </li>
-              <li>
-                • Click the <StarIcon className="inline size-3" /> next to a
-                leaderboard in the leaderboard dropdown or the{" "}
-                <kbd className="rounded border border-neutral-200 px-1 py-0.5 font-mono text-xs dark:border-neutral-700">
-                  {modKeyLabel()} K
-                </kbd>{" "}
-                search
-              </li>
-            </ul>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" className="w-fit" asChild>
-              <Link to="/players">
-                <UserRoundIcon className="size-4" />
-                Search for players
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" className="w-fit" asChild>
-              <Link to="/clubs">
-                <UsersRoundIcon className="size-4" />
-                Search for clubs
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" className="w-fit" asChild>
-              <Link to="/">
-                <TrophyIcon className="size-4" />
-                Browse leaderboards
-              </Link>
-            </Button>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            {[
+              {
+                step: "01",
+                title: "Players",
+                body: "Open a profile and hit Favorite, or star them straight from search results.",
+                to: "/players",
+                cta: "Find a player",
+                icon: <UserRoundIcon />,
+              },
+              {
+                step: "02",
+                title: "Clubs",
+                body: "Star a club from its page or from club search to keep tabs on the whole roster.",
+                to: "/clubs",
+                cta: "Find a club",
+                icon: <UsersRoundIcon />,
+              },
+              {
+                step: "03",
+                title: "Leaderboards",
+                body: "Star a leaderboard in the leaderboard picker or the header search to pin it.",
+                to: "/",
+                cta: "Browse leaderboards",
+                icon: <TrophyIcon />,
+              },
+            ].map((card) => (
+              <div
+                key={card.step}
+                className="flex flex-col gap-3 border bg-card p-5"
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-5xl font-[850] italic leading-none tracking-[-0.05em] text-brand-red">
+                    {card.step}
+                  </span>
+
+                  <StarIcon className="size-5 text-muted-foreground" />
+                </div>
+
+                <h2 className="tf-title text-2xl">{card.title}</h2>
+
+                <p className="text-sm text-muted-foreground">{card.body}</p>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-auto w-fit"
+                  asChild
+                >
+                  <Link to={card.to}>
+                    {card.icon}
+
+                    {card.cta}
+                  </Link>
+                </Button>
+              </div>
+            ))}
           </div>
         </div>
       </PageWrapper>
@@ -208,110 +233,155 @@ function RouteComponent() {
   }
 
   return (
-    <PageWrapper backLink={backLink}>
-      <div className="flex flex-col gap-6">
-        <div className="text-2xl font-medium">Favorites</div>
-
+    <PageWrapper
+      title="Favorites"
+      meta="Players, clubs and leaderboards you have starred. Stored in this browser."
+    >
+      <div className="flex flex-col gap-10">
         {favorites.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-              <div className="mb-0 text-xl">Players</div>
-              <button
-                onClick={clearFavorites}
-                className="text-sm text-neutral-400 hover:text-red-500"
-              >
-                Clear all
-              </button>
-            </div>
-            <div className="flex flex-col gap-3">
-              {isAllLoading ? (
-                <SearchSkeletons hideTop />
-              ) : (
-                playerResults.map((player) => (
-                  <PlayerResultCard
-                    key={player.name}
-                    player={player}
-                    isFavorited={isFavorite(player.name)}
-                    onToggleFavorite={() => toggleFavorite(player.name)}
-                  />
-                ))
-              )}
-            </div>
-          </div>
+          <FavoritesSection
+            title="Players"
+            count={favorites.length}
+            onClear={clearFavorites}
+          >
+            {isAllLoading ? (
+              <SearchSkeletons hideTop />
+            ) : (
+              playerResults.map((player) => (
+                <PlayerResultCard
+                  key={player.name}
+                  player={player}
+                  isFavorited={isFavorite(player.name)}
+                  onToggleFavorite={() => toggleFavorite(player.name)}
+                />
+              ))
+            )}
+          </FavoritesSection>
         )}
 
         {clubFavorites.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-              <div className="mb-0 text-xl">Clubs</div>
-              <button
-                onClick={clearClubFavorites}
-                className="text-sm text-neutral-400 hover:text-red-500"
-              >
-                Clear all
-              </button>
-            </div>
-            <div className="flex flex-col gap-3">
-              {isClubsLoading ? (
-                <SearchSkeletons hideTop />
-              ) : (
-                clubResults.map((club) => (
-                  <ClubResultCard
-                    key={club.clubTag}
-                    club={club}
-                    isFavorited={isClubFavorite(club.clubTag)}
-                    onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
-                  />
-                ))
-              )}
-            </div>
-          </div>
+          <FavoritesSection
+            title="Clubs"
+            count={clubFavorites.length}
+            onClear={clearClubFavorites}
+          >
+            {isClubsLoading ? (
+              <SearchSkeletons hideTop />
+            ) : (
+              clubResults.map((club) => (
+                <ClubResultCard
+                  key={club.clubTag}
+                  club={club}
+                  officialClubName={officialClubNames.get(
+                    club.clubTag.toLowerCase(),
+                  )}
+                  isFavorited={isClubFavorite(club.clubTag)}
+                  onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
+                />
+              ))
+            )}
+          </FavoritesSection>
         )}
 
         {leaderboardResults.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-              <div className="mb-0 text-xl">Leaderboards</div>
-              <button
-                onClick={clearLeaderboardFavorites}
-                className="text-sm text-neutral-400 hover:text-red-500"
-              >
-                Clear all
-              </button>
-            </div>
-            <div className="flex flex-col gap-3">
+          <FavoritesSection
+            title="Leaderboards"
+            count={leaderboardResults.length}
+            onClear={clearLeaderboardFavorites}
+          >
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {leaderboardResults.map((lb) => (
                 <div
                   key={lb.id}
-                  className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800"
+                  className="group relative flex items-center gap-3 border bg-card py-3 pl-4 pr-3 transition-[border-color,box-shadow] mouse:has-[a:hover]:border-brand-red mouse:has-[a:hover]:shadow-[inset_4px_0_0_#d31f3c]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      to="/"
-                      search={{
-                        lb:
-                          lb.id === defaultLeaderboardId
-                            ? undefined
-                            : (lb.id as LeaderboardId),
-                      }}
-                      className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
-                    >
-                      <TrophyIcon className="size-4 shrink-0 text-neutral-400" />
-                      <span>{lb.name}</span>
-                    </Link>
-                    <FavoriteStarButton
-                      favorited
-                      onToggle={() =>
-                        toggleLeaderboardFavorite(lb.id as LeaderboardId)
-                      }
-                    />
-                  </div>
+                  <Link
+                    to="/"
+                    search={{
+                      lb:
+                        lb.id === defaultLeaderboardId
+                          ? undefined
+                          : (lb.id as LeaderboardId),
+                    }}
+                    className="flex min-w-0 flex-1 flex-col gap-1.5 after:absolute after:inset-0"
+                  >
+                    <span className="text-[11px] font-bold uppercase leading-none tracking-wide text-muted-foreground">
+                      {getSeasonGroup(lb.id)}
+                    </span>
+
+                    <span className="tf-title truncate text-lg transition-colors mouse:group-has-[a:hover]:text-brand-red">
+                      {shortLeaderboardName(lb)}
+                    </span>
+                  </Link>
+
+                  <FavoriteStarButton
+                    favorited
+                    size="size-5"
+                    className="relative"
+                    onToggle={() =>
+                      toggleLeaderboardFavorite(lb.id as LeaderboardId)
+                    }
+                  />
                 </div>
               ))}
             </div>
-          </div>
+          </FavoritesSection>
         )}
       </div>
     </PageWrapper>
   );
 }
+
+const FavoritesSection = ({
+  title,
+  count,
+  onClear,
+  children,
+}: {
+  title: string;
+  count: number;
+  onClear: () => void;
+  children: ReactNode;
+}) => (
+  <section className="flex flex-col gap-3">
+    <div className="flex items-end justify-between gap-3">
+      <h2 className="tf-title flex items-baseline gap-2 text-xl">
+        {title}
+
+        <span className="text-sm font-bold text-muted-foreground">{count}</span>
+      </h2>
+
+      <ClearAllButton onClear={onClear} />
+    </div>
+
+    {children}
+  </section>
+);
+
+/** Asks for a second click before wiping a whole section. */
+const ClearAllButton = ({ onClear }: { onClear: () => void }) => {
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed) return;
+
+    const timeout = setTimeout(() => setArmed(false), 3000);
+
+    return () => clearTimeout(timeout);
+  }, [armed]);
+
+  return (
+    <button
+      onClick={() => (armed ? onClear() : setArmed(true))}
+      onBlur={() => setArmed(false)}
+      className={cn(
+        "px-2 py-1 text-sm font-semibold transition-colors max-sm:-my-1.5 max-sm:py-2.5",
+        armed
+          ? "bg-brand-red text-white"
+          : "-mr-2 text-muted-foreground hover:text-brand-red",
+      )}
+    >
+      {armed ? "Click again to clear" : "Clear all"}
+    </button>
+  );
+};

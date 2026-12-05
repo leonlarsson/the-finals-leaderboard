@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -10,8 +11,8 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { Fragment, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { Fragment, ReactNode, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -20,9 +21,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { BaseUserWithExtras } from "@/types";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { DataTablePagination } from "./DataTablePagination";
 import { LeaderboardDataTableToolbar } from "./LeaderboardDataTableToolbar";
+import { LeaderboardMobileList } from "./LeaderboardMobileList";
 
 /** Lists up to this many rows fit on the default page, so they don't need pagination */
 export const SHORT_LIST_ROWS = 10;
@@ -65,6 +69,7 @@ export function LeaderboardDataTable<TData, TValue>({
       desc: true,
     },
   ]);
+
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
     { id: "name", value: initialNameFilter ?? "" },
     ...(leaderboards[leaderboardId].features.includes("leagueFilter")
@@ -96,23 +101,55 @@ export function LeaderboardDataTable<TData, TValue>({
     },
   });
 
-  const ref = useHotkeys<HTMLTableElement>(["ArrowLeft", "ArrowRight"], (e) => {
-    if (e.key === "ArrowLeft" && table.getCanPreviousPage()) {
-      table.previousPage();
-    }
+  const navigate = getRouteApi("/").useNavigate();
+  const listTopRef = useRef<HTMLDivElement>(null);
 
-    if (e.key === "ArrowRight" && table.getCanNextPage()) {
-      table.nextPage();
-    }
-  });
+  const hasRows = table.getFilteredRowModel().rows.length > 0;
+  const rawNameFilter =
+    (table.getColumn("name")?.getFilterValue() as string) ?? "";
+  const clubFilter = rawNameFilter.match(/^clubTag:(.*)$/)?.[1];
+  const isFiltered = table
+    .getState()
+    .columnFilters.some(({ value }) =>
+      Array.isArray(value) ? value.length > 0 : !!value,
+    );
 
-  // Pagination falls back to a 10K row count while loading, so hide it when there's no data at all.
-  // Short lists can opt out of it entirely while loading and when everything fits on one page.
-  // Longer lists always keep it, otherwise picking a big page size would hide the page size selector
-  const showPagination = hidePaginationIfSinglePage
-    ? !queryState.isLoading &&
-      (table.getPageCount() > 1 || data.length > SHORT_LIST_ROWS)
-    : queryState.isLoading || data.length > 0;
+  const clearFilters = () => {
+    table.resetColumnFilters(true);
+
+    navigate({
+      search: (prev) => ({ ...prev, name: undefined, leagues: undefined }),
+    });
+  };
+
+  const emptyState: ReactNode = isFiltered ? (
+    <div className="flex flex-col items-center gap-3">
+      <p className="text-muted-foreground">
+        {clubFilter ? (
+          <>No players from [{clubFilter}] on this leaderboard.</>
+        ) : rawNameFilter ? (
+          <>No players match &ldquo;{rawNameFilter}&rdquo;.</>
+        ) : (
+          "No players match these filters."
+        )}
+      </p>
+
+      {showToolbar && (
+        <Button variant="outline" size="sm" onClick={clearFilters}>
+          Clear filters
+        </Button>
+      )}
+    </div>
+  ) : (
+    <p className="text-muted-foreground">No players to show.</p>
+  );
+
+  // Short lists like a club roster skip pagination while loading and when everything fits on one page.
+  // Longer lists keep it, otherwise picking a big page size would hide the page size selector
+  const hidePagination =
+    hidePaginationIfSinglePage &&
+    (queryState.isLoading ||
+      (table.getPageCount() <= 1 && data.length <= SHORT_LIST_ROWS));
 
   return (
     <div className="space-y-3">
@@ -123,23 +160,40 @@ export function LeaderboardDataTable<TData, TValue>({
         />
       )}
 
-      <div className="space-y-2">
-        {showPagination && (
+      <div ref={listTopRef} className="scroll-mt-4 space-y-2">
+        {!hidePagination && (queryState.isLoading || hasRows) && (
           <DataTablePagination
             table={table}
             type={paginationType}
             pageSizeStorageKey={pageSizeStorageKey}
+            isLoading={queryState.isLoading}
+            hotkeys
           />
         )}
 
-        <div className="rounded-md border">
-          <Table className="min-w-[800px] outline-none" tabIndex={-1} ref={ref}>
+        <div className="md:hidden">
+          <LeaderboardMobileList
+            leaderboardId={leaderboardId}
+            users={table
+              .getRowModel()
+              .rows.map((row) => row.original as BaseUserWithExtras)}
+            isLoading={queryState.isLoading}
+            skeletonRows={table.getState().pagination.pageSize}
+            emptyState={emptyState}
+          />
+        </div>
+
+        <div className="max-md:hidden">
+          <Table className="min-w-[600px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-inherit">
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead key={header.id}>
+                      <TableHead
+                        key={header.id}
+                        className={columnWidths[header.column.id]}
+                      >
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -155,21 +209,13 @@ export function LeaderboardDataTable<TData, TValue>({
 
             <TableBody>
               {queryState.isLoading ? (
-                Array.from({ length: 10 }).map((_, i) => (
+                Array.from({
+                  length: table.getState().pagination.pageSize,
+                }).map((_, i) => (
                   <TableRow key={i} className="animate-pulse">
-                    {columns.map((_, j) => (
-                      <TableCell key={j} className="p-3">
-                        <div
-                          className={`h-5 rounded bg-neutral-200 dark:bg-neutral-700 ${
-                            j === 0
-                              ? "w-8"
-                              : j === 1
-                                ? "w-10"
-                                : j === 2
-                                  ? "w-36"
-                                  : "w-16"
-                          }`}
-                        />
+                    {table.getVisibleLeafColumns().map((column) => (
+                      <TableCell key={column.id} className="p-3">
+                        <SkeletonCell columnId={column.id} />
                       </TableCell>
                     ))}
                   </TableRow>
@@ -193,9 +239,9 @@ export function LeaderboardDataTable<TData, TValue>({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-24 text-center"
+                    className="h-32 text-center"
                   >
-                    No results.
+                    {emptyState}
                   </TableCell>
                 </TableRow>
               )}
@@ -203,14 +249,62 @@ export function LeaderboardDataTable<TData, TValue>({
           </Table>
         </div>
 
-        {showPagination && (
-          <DataTablePagination
-            table={table}
-            type={paginationType}
-            pageSizeStorageKey={pageSizeStorageKey}
-          />
-        )}
+        {!hidePagination &&
+          (queryState.isLoading || table.getPageCount() > 1) && (
+            <DataTablePagination
+              table={table}
+              type={paginationType}
+              pageSizeStorageKey={pageSizeStorageKey}
+              isLoading={queryState.isLoading}
+              scrollTarget={listTopRef}
+            />
+          )}
       </div>
     </div>
   );
 }
+
+// Fixed widths keep the columns from jumping as the visible rows change
+const columnWidths: Record<string, string> = {
+  rank: "w-28",
+  change: "w-36",
+  fame: "w-64",
+};
+
+// Same height and line layout as a loaded row, so the table does not jump when data arrives
+const SkeletonCell = ({ columnId }: { columnId: string }) => {
+  if (columnId === "fame") {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="size-11 bg-muted" />
+
+        <div className="flex flex-col gap-2">
+          <div className="h-4 w-24 bg-muted" />
+
+          <div className="h-3 w-16 bg-muted" />
+        </div>
+      </div>
+    );
+  }
+
+  if (columnId === "name") {
+    return (
+      <div className="flex h-10 flex-col justify-center gap-2">
+        <div className="h-4 w-36 bg-muted" />
+
+        <div className="h-3 w-24 bg-muted" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-10 items-center">
+      <div
+        className={cn(
+          "bg-muted",
+          columnId === "rank" ? "h-6 w-10" : "h-4 w-14",
+        )}
+      />
+    </div>
+  );
+};
