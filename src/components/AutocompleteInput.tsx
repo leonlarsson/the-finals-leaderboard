@@ -40,6 +40,7 @@ export const AutocompleteInput = <T,>({
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedValue(value), 250);
+
     return () => clearTimeout(timer);
   }, [value]);
 
@@ -68,7 +69,9 @@ export const AutocompleteInput = <T,>({
         setIsOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
@@ -83,23 +86,31 @@ export const AutocompleteInput = <T,>({
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setHighlightedIndex((i) => Math.min(i + 1, items.length - 1));
+
         return;
       }
+
       if (e.key === "ArrowUp") {
         e.preventDefault();
         setHighlightedIndex((i) => Math.max(i - 1, 0));
+
         return;
       }
+
       if (e.key === "Enter" && highlightedIndex >= 0) {
         e.preventDefault();
         handleSelect(items[highlightedIndex]);
+
         return;
       }
+
       if (e.key === "Escape") {
         setIsOpen(false);
+
         return;
       }
     }
+
     if (e.key === "Enter") {
       setIsOpen(false);
       onEnter?.();
@@ -125,7 +136,7 @@ export const AutocompleteInput = <T,>({
       />
 
       {showDropdown && (query.isFetching || items.length > 0) && (
-        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto border border-foreground/20 bg-popover py-1 shadow-lg">
           {query.isFetching && items.length === 0 && (
             <div className="px-3 py-2 text-sm text-neutral-400">
               Searching...

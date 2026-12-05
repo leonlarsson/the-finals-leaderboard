@@ -43,12 +43,14 @@ export function ClubsDataTable<TData, TValue>({
     from: "/",
     select: ({ clubTag }) => ({ clubTag }),
   });
+
   const [sorting, setSorting] = useState<SortingState>([
     {
       id: "rank",
       desc: true,
     },
   ]);
+
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
     { id: "clubTag", value: clubTag ?? "" },
   ]);
@@ -94,7 +96,7 @@ export function ClubsDataTable<TData, TValue>({
       <div className="space-y-2">
         <DataTablePagination table={table} type="clubs" />
 
-        <div className="rounded-md border">
+        <div>
           <Table className="min-w-[800px] outline-none" tabIndex={-1} ref={ref}>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (

@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeftIcon,
-  ChevronDownIcon,
-  ListFilterIcon,
-  SearchIcon,
-} from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ChevronDownIcon, ListFilterIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { type ClubResult, ClubResultCard } from "@/components/ClubResultCard";
-import { DataFreshnessNote } from "@/components/DataFreshnessNote";
 import { ErrorState } from "@/components/ErrorState";
+import { LadderPicks } from "@/components/LadderPicks";
+import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
 import { SearchInput } from "@/components/SearchInput";
 import { SearchSkeletons } from "@/components/SearchSkeletons";
@@ -52,11 +48,14 @@ const clubLeaderboards = Object.values(leaderboards).filter(
 
 const clubLeaderboardsByGroup = (() => {
   const map = new Map<string, Leaderboard[]>();
+
   for (const lb of clubLeaderboards) {
     const g = getSeasonGroup(lb.id);
+
     if (!map.has(g)) map.set(g, []);
     map.get(g)!.push(lb);
   }
+
   return seasonOrder
     .filter((g) => map.has(g))
     .map((g) => ({ label: g, items: map.get(g)! }));
@@ -90,6 +89,7 @@ function RouteComponent() {
 
   useEffect(() => {
     document.title = "Club Search · Enhanced Leaderboard – THE FINALS";
+
     return () => {
       document.title = "Enhanced Leaderboard – THE FINALS";
     };
@@ -104,8 +104,10 @@ function RouteComponent() {
   const [debouncedFilterKey, setDebouncedFilterKey] = useState(filterKey);
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedFilterKey(filterKey), 400);
+
     return () => clearTimeout(timer);
   }, [filterKey]);
+
   const debouncedFilters = useMemo(
     () =>
       JSON.parse(debouncedFilterKey) as {
@@ -147,13 +149,20 @@ function RouteComponent() {
 
   const handleToggleLb = (id: string, checked: boolean) => {
     if (!checked && selectedIds.size === 1) return;
+
     const next = new Set(selectedIds);
-    if (checked) next.add(id);
-    else next.delete(id);
+
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+
     const nextArr = [...next];
     const equalsDefault =
       nextArr.length === defaultLbIds.length &&
       nextArr.every((id) => defaultLbIds.includes(id));
+
     navigate({
       to: "/clubs",
       search: {
@@ -200,6 +209,7 @@ function RouteComponent() {
       hasQuery && !isLoading && query.data ? buildResults(query.data) : [],
     [hasQuery, isLoading, query.data],
   );
+
   const isCapped = results.length === 50;
 
   const lbFilterLabel = isAllSelected
@@ -208,21 +218,12 @@ function RouteComponent() {
       ? getSeasonGroup(defaultLeaderboardId)
       : `${selectedIds.size} leaderboard${selectedIds.size === 1 ? "" : "s"}`;
 
-  const backLink = (
-    <Link
-      to="/"
-      className="flex w-fit items-center gap-1 font-medium hover:underline"
-    >
-      <ArrowLeftIcon size={20} /> Back to leaderboards
-    </Link>
-  );
-
   return (
-    <PageWrapper backLink={backLink} excludeSearchLink="clubs">
+    <PageWrapper
+      title="Find a club"
+      meta="Look up any club across every leaderboard. Data can be up to 4 hours old."
+    >
       <div className="flex flex-col gap-4">
-        <div className="text-2xl font-medium">Club Search</div>
-        <DataFreshnessNote />
-
         <div className="flex flex-col gap-2">
           <SearchInput
             initialValue={q ?? ""}
@@ -244,10 +245,13 @@ function RouteComponent() {
                   className="w-fit gap-1.5 text-sm"
                 >
                   <ListFilterIcon className="size-3.5" />
+
                   {lbFilterLabel}
+
                   <ChevronDownIcon className="size-3 text-neutral-400" />
                 </Button>
               </PopoverTrigger>
+
               <PopoverContent align="start" className="w-56 p-1.5">
                 <div className="flex flex-col gap-0.5">
                   <div className="flex gap-0.5">
@@ -257,6 +261,7 @@ function RouteComponent() {
                     >
                       All
                     </button>
+
                     <button
                       onClick={handleClearAll}
                       className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -264,13 +269,16 @@ function RouteComponent() {
                       Reset
                     </button>
                   </div>
+
                   <div className="my-1 border-t border-neutral-200 dark:border-neutral-700" />
+
                   <div className="max-h-72 overflow-y-auto">
                     {clubLeaderboardsByGroup.map((group) => (
                       <div key={group.label}>
                         <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
                           {group.label}
                         </div>
+
                         {group.items.map((lb) => (
                           <label
                             key={lb.id}
@@ -282,6 +290,7 @@ function RouteComponent() {
                                 handleToggleLb(lb.id, Boolean(v))
                               }
                             />
+
                             {lb.name}
                           </label>
                         ))}
@@ -292,7 +301,7 @@ function RouteComponent() {
               </PopoverContent>
             </Popover>
 
-            <label className="flex w-fit cursor-pointer items-center gap-1.5 rounded-md border border-neutral-200 px-2.5 py-1.5 text-sm transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+            <label className="flex h-9 w-fit cursor-pointer items-center gap-2 border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5">
               <Checkbox
                 checked={isExactMatch}
                 onCheckedChange={(v) => handleToggleExactMatch(Boolean(v))}
@@ -309,20 +318,25 @@ function RouteComponent() {
           onRetry={() => query.refetch()}
         />
       )}
+
       {!query.isError && !hasQuery && (
         <EmptyState tooShort={Boolean(q?.trim())} />
       )}
+
       {!query.isError && hasQuery && isLoading && <SearchSkeletons />}
+
       {!query.isError && hasQuery && !isLoading && results.length === 0 && (
         <NoResultsState query={q!} />
       )}
+
       {!query.isError && hasQuery && !isLoading && results.length > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="text-sm text-neutral-500">
+          <div className="text-sm text-muted-foreground">
             {isCapped
-              ? "Showing top 50 results — refine your search for more specific results"
+              ? "Top 50 shown. Refine your search to narrow it down."
               : `${results.length} club${results.length === 1 ? "" : "s"} found`}
           </div>
+
           {results.map((club) => (
             <ClubResultCard
               key={club.clubTag.toLowerCase()}
@@ -337,42 +351,27 @@ function RouteComponent() {
   );
 }
 
-const EmptyState = ({ tooShort }: { tooShort?: boolean }) => {
-  return (
-    <div className="flex flex-col items-center gap-3 py-12 text-center">
-      <SearchIcon className="size-10 text-neutral-300 dark:text-neutral-600" />
-      <div className="font-medium text-neutral-500">
-        {tooShort ? "Keep typing..." : "Search for clubs"}
-      </div>
-      <p className="max-w-sm text-sm text-neutral-400">
-        {tooShort
-          ? "Enter at least 2 characters to search."
-          : "Enter a partial club tag above to find clubs in the top 10K of any leaderboard."}
+const EmptyState = ({ tooShort }: { tooShort?: boolean }) => (
+  <div className="flex flex-col gap-8">
+    {tooShort && (
+      <p className="text-sm text-muted-foreground">
+        Keep typing. Searches need at least 2 characters.
       </p>
-    </div>
-  );
-};
+    )}
 
-const NoResultsState = ({ query }: { query: string }) => {
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="font-medium text-neutral-500">
-        No clubs found for &ldquo;{query}&rdquo;
-      </p>
-      <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-        <p className="mb-2 text-sm font-medium text-neutral-600 dark:text-neutral-400">
-          Suggestions:
-        </p>
-        <ul className="flex flex-col gap-1.5 text-sm text-neutral-500">
-          <li>• Try a shorter search term</li>
-          <li>• Check your spelling</li>
-          <li>• Expand the leaderboard filter to search more data</li>
-          <li>
-            • The club may not have any members in the top 10K of any searched
-            leaderboard
-          </li>
-        </ul>
-      </div>
-    </div>
-  );
-};
+    <LadderPicks mode="clubs" />
+  </div>
+);
+
+const NoResultsState = ({ query }: { query: string }) => (
+  <NoMatch
+    eyebrow={<>Search: &ldquo;{query}&rdquo;</>}
+    title="No club by that tag"
+    tips={[
+      "Try a shorter search term.",
+      "Check your spelling.",
+      "Widen the leaderboard filter to search more data.",
+      "The club may have no members in the top 10K of any searched leaderboard.",
+    ]}
+  />
+);

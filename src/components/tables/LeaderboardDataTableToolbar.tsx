@@ -36,6 +36,7 @@ export function LeaderboardDataTableToolbar<TData>({
       name: name ?? "",
     }),
   });
+
   const navigate = useNavigate();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -57,6 +58,7 @@ export function LeaderboardDataTableToolbar<TData>({
     if (searchInputRef.current) {
       searchInputRef.current.value = selectedName;
     }
+
     nameColumn.setFilterValue(selectedName);
     navigate({
       viewTransition: true,
@@ -65,6 +67,7 @@ export function LeaderboardDataTableToolbar<TData>({
         name: selectedName.length ? selectedName : undefined,
       }),
     });
+
     setHistoryOpen(false);
   };
 
@@ -90,7 +93,7 @@ export function LeaderboardDataTableToolbar<TData>({
         <Input
           ref={searchInputRef}
           type="search"
-          className="w-full select-none pr-12 data-[active=true]:border-black/50 dark:data-[active=true]:border-white/50"
+          className="w-full select-none pr-12 data-[active=true]:border-foreground"
           data-active={!!name}
           placeholder="Filter usernames..."
           maxLength={20}
@@ -100,6 +103,7 @@ export function LeaderboardDataTableToolbar<TData>({
           }}
           onBlur={(e) => {
             setHistoryOpen(false);
+
             if (e.target.value) addToHistory(e.target.value);
           }}
           onChange={(event) => {
@@ -115,18 +119,20 @@ export function LeaderboardDataTableToolbar<TData>({
             });
           }}
         />
+
         <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-neutral-200 px-1.5 py-0.5 font-mono text-xs text-neutral-400 transition-opacity group-focus-within:opacity-0 dark:border-neutral-700">
           /
         </kbd>
 
         {/* History dropdown */}
         {historyOpen && history.length > 0 && (
-          <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-neutral-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-900">
+          <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden border border-foreground/20 bg-popover shadow-lg">
             <div className="flex items-center justify-between gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
               <span className="flex items-center gap-1.5">
                 <ClockIcon className="size-3" />
                 Recent searches
               </span>
+
               <button
                 className="normal-case tracking-normal text-neutral-400 hover:text-red-500"
                 onMouseDown={(e) => {
@@ -137,6 +143,7 @@ export function LeaderboardDataTableToolbar<TData>({
                 Clear all
               </button>
             </div>
+
             {history.map((historyName) => (
               <div
                 key={historyName}
@@ -151,6 +158,7 @@ export function LeaderboardDataTableToolbar<TData>({
                 >
                   {historyName}
                 </button>
+
                 <button
                   className="shrink-0 text-neutral-400 hover:text-red-500"
                   onMouseDown={(e) => {
@@ -173,7 +181,7 @@ export function LeaderboardDataTableToolbar<TData>({
             <Button
               variant="outline"
               size="sm"
-              className="h-10 select-none border-dashed data-[active=true]:border-black/50 dark:data-[active=true]:border-white/50"
+              className="h-10 select-none data-[active=true]:border-foreground"
               data-active={selectedValues.size > 0}
             >
               <PlusCircle className="h-4 w-4" />
@@ -181,6 +189,7 @@ export function LeaderboardDataTableToolbar<TData>({
               {selectedValues.size > 0 && (
                 <>
                   <Separator orientation="vertical" className="mx-2 h-4" />
+
                   <Badge
                     variant="secondary"
                     className="rounded-sm px-1 font-medium md:hidden"
@@ -216,6 +225,7 @@ export function LeaderboardDataTableToolbar<TData>({
           <PopoverContent className="w-[200px] p-0 font-saira" align="start">
             <Command>
               <CommandInput placeholder="Filter..." />
+
               <CommandList>
                 <CommandEmpty>No league found.</CommandEmpty>
 
@@ -264,6 +274,7 @@ export function LeaderboardDataTableToolbar<TData>({
 
                         <div className="flex w-full items-center justify-between">
                           <span>{league}</span>
+
                           <Badge
                             variant="secondary"
                             className="rounded-sm px-1 text-xs"
@@ -279,6 +290,7 @@ export function LeaderboardDataTableToolbar<TData>({
                 {selectedValues.size > 0 && (
                   <>
                     <CommandSeparator />
+
                     <CommandGroup>
                       <CommandItem
                         onSelect={() => {

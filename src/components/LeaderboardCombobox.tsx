@@ -37,7 +37,16 @@ export const LeaderboardCombobox: FC<{
   onHoverItem?: (id: LeaderboardId) => void;
   /** If set, only these leaderboards are listed (e.g. the ones a club has data for). */
   availableIds?: ReadonlySet<LeaderboardId>;
-}> = ({ group, currentLeaderboard, onSelect, onHoverItem, availableIds }) => {
+  /** Style the trigger for the red page band. */
+  onBand?: boolean;
+}> = ({
+  group,
+  currentLeaderboard,
+  onSelect,
+  onHoverItem,
+  availableIds,
+  onBand,
+}) => {
   const [open, setOpen] = useState(false);
   const { isLeaderboardFavorite, toggleLeaderboardFavorite } =
     useLeaderboardFavorites();
@@ -70,6 +79,7 @@ export const LeaderboardCombobox: FC<{
   // uses `value` to track the highlighted/selected item.
   const renderItem = (lb: Leaderboard, keyPrefix = "") => {
     const favorited = isLeaderboardFavorite(lb.id as LeaderboardId);
+
     return (
       <CommandItem
         key={`${keyPrefix}${lb.id}`}
@@ -86,7 +96,9 @@ export const LeaderboardCombobox: FC<{
             lb.id === currentLeaderboard.id ? "opacity-100" : "opacity-0",
           )}
         />
+
         <span className="flex-1">{lb.name}</span>
+
         <FavoriteStarButton
           favorited={favorited}
           onToggle={() => toggleLeaderboardFavorite(lb.id as LeaderboardId)}
@@ -101,32 +113,47 @@ export const LeaderboardCombobox: FC<{
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant={onBand ? "band" : "outline"}
           role="combobox"
           aria-expanded={open}
-          className="h-9 w-max select-none justify-between gap-1.5 font-normal"
+          className={cn(
+            "h-10 w-max select-none justify-between gap-2",
+            currentLeaderboard.group === group
+              ? onBand
+                ? "border-white bg-white text-brand-red hover:bg-white/90"
+                : "border-foreground"
+              : onBand
+                ? "text-white/85"
+                : "text-muted-foreground",
+          )}
         >
           {currentLeaderboard.group === group ? (
-            <span className="font-medium">{currentLeaderboard.name}</span>
+            <span>{currentLeaderboard.name}</span>
           ) : (
             triggerLabel
           )}
+
           <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
+
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
           <CommandInput placeholder="Search leaderboards..." />
+
           <CommandList>
             <CommandEmpty>No leaderboard found.</CommandEmpty>
+
             {favoriteItems.length > 0 && (
               <>
                 <CommandGroup heading="Favorites">
                   {favoriteItems.map((lb) => renderItem(lb, "favorite-"))}
                 </CommandGroup>
+
                 <CommandSeparator />
               </>
             )}
+
             {seasonGroups.map(({ season, items: seasonItems }) => (
               <CommandGroup
                 key={season}

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeftIcon,
   ChevronDown,
   ChevronUp,
   Minus,
@@ -11,10 +10,12 @@ import {
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { AutocompleteInput } from "@/components/AutocompleteInput";
-import { DataFreshnessNote } from "@/components/DataFreshnessNote";
 import LeagueImage from "@/components/LeagueImage";
+import { PageWrapper } from "@/components/PageWrapper";
 import { SponsorImage } from "@/components/SponsorImage";
+import { SuggestedMatchups } from "@/components/SuggestedMatchups";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { panels } from "@/types";
 import {
@@ -79,14 +80,18 @@ const fetchPlayerSuggestions = async (
 
   // Keep the most recently updated row per name so the suggestion reflects the player's current club.
   const byName = new Map<string, Candidate>();
+
   for (const entry of entries) {
     const user = entry as unknown as BaseUserWithExtras;
+
     if (!user.name) continue;
+
     const key = user.name.toLowerCase();
     const updatedAt = user.updatedAt ?? "";
 
     const nameMatches = key.includes(lowerQuery);
     let platformMatch: PlatformMatch | undefined;
+
     if (!nameMatches) {
       const platformNames: [PlatformMatch["platform"], string | undefined][] = [
         ["steam", user.steamName],
@@ -96,6 +101,7 @@ const fetchPlayerSuggestions = async (
       const match = platformNames.find(
         ([, value]) => value && value.toLowerCase().includes(lowerQuery),
       );
+
       if (match) platformMatch = { platform: match[0], value: match[1]! };
     }
 
@@ -108,6 +114,7 @@ const fetchPlayerSuggestions = async (
           : 3;
 
     const existing = byName.get(key);
+
     if (!existing || updatedAt > existing.updatedAt) {
       byName.set(key, {
         name: user.name,
@@ -161,6 +168,7 @@ const fetchClubSuggestions = async (
 ): Promise<ClubSuggestion[]> => {
   // searchClubs only returns members when withMembers is true, needed here for memberCount.
   const clubs = await searchClubs(query, { withMembers: true, signal });
+
   return clubs
     .slice(0, 8)
     .map((c) => ({ clubTag: c.clubTag, memberCount: c.members.length }));
@@ -198,6 +206,7 @@ function RouteComponent() {
         ? `${player1} vs ${player2} · Enhanced Leaderboard – THE FINALS`
         : "Compare Players · Enhanced Leaderboard – THE FINALS";
     document.title = title;
+
     return () => {
       document.title = "Enhanced Leaderboard – THE FINALS";
     };
@@ -209,6 +218,7 @@ function RouteComponent() {
     staleTime: Infinity,
     enabled: !isClubMode && Boolean(player1),
   });
+
   const player2Query = useQuery({
     queryKey: ["player", player2],
     queryFn: ({ signal }) => fetchPlayer(player2!, { signal }),
@@ -228,6 +238,7 @@ function RouteComponent() {
     staleTime: Infinity,
     enabled: isClubMode && Boolean(club1Tag),
   });
+
   const club2Query = useQuery({
     queryKey: ["club", club2Tag],
     queryFn: ({ signal }) =>
@@ -257,6 +268,19 @@ function RouteComponent() {
         clubs: trimmed.length ? trimmed : undefined,
         mode: CompareMode.Clubs,
       },
+    });
+  };
+
+  const pickPlayers = (sides: [string, string]) => {
+    setPlayerInputs(sides);
+    navigate({ to: "/compare", search: { players: sides } });
+  };
+
+  const pickClubs = (sides: [string, string]) => {
+    setClubInputs(sides);
+    navigate({
+      to: "/compare",
+      search: { clubs: sides, mode: CompareMode.Clubs },
     });
   };
 
@@ -298,11 +322,14 @@ function RouteComponent() {
     : [];
 
   const grouped = new Map<string, string[]>();
+
   for (const webId of relevantLbIds) {
     const group = getSeasonGroup(webId);
+
     if (!grouped.has(group)) grouped.set(group, []);
     grouped.get(group)!.push(webId);
   }
+
   const sortedGroups = [...grouped.entries()].sort(
     ([a], [b]) => seasonOrder.indexOf(a) - seasonOrder.indexOf(b),
   );
@@ -325,61 +352,53 @@ function RouteComponent() {
     : [];
 
   const clubGrouped = new Map<string, string[]>();
+
   for (const webId of relevantClubLbIds) {
     const group = getSeasonGroup(webId);
+
     if (!clubGrouped.has(group)) clubGrouped.set(group, []);
     clubGrouped.get(group)!.push(webId);
   }
+
   const clubSortedGroups = [...clubGrouped.entries()].sort(
     ([a], [b]) => seasonOrder.indexOf(a) - seasonOrder.indexOf(b),
   );
 
   return (
-    <div className="my-4 flex flex-col gap-6">
-      <Link
-        to="/"
-        className="flex w-fit items-center gap-1 font-medium hover:underline"
-      >
-        <ArrowLeftIcon size={20} /> Back to leaderboards
-      </Link>
-
+    <PageWrapper
+      title={isClubMode ? "Compare clubs" : "Compare players"}
+      meta="Data can be up to 4 hours old."
+      actions={
+        <div className="flex border border-white/55">
+          {[
+            {
+              mode: CompareMode.Players,
+              label: "Players",
+              active: !isClubMode,
+            },
+            { mode: CompareMode.Clubs, label: "Clubs", active: isClubMode },
+          ].map(({ mode, label, active }) => (
+            <button
+              key={label}
+              onClick={() => switchMode(mode)}
+              className={cn(
+                "h-9 px-4 text-sm font-semibold uppercase transition-colors",
+                active
+                  ? "bg-white text-brand-red"
+                  : "text-white/85 hover:bg-black/10 hover:text-white",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      }
+    >
       <div>
-        <div className="mb-3 flex w-fit rounded-md border border-neutral-200 p-0.5 text-sm dark:border-neutral-800">
-          <button
-            onClick={() => switchMode(CompareMode.Players)}
-            className={`rounded px-2.5 py-1 font-medium transition-colors ${
-              !isClubMode
-                ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-black"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            Players
-          </button>
-
-          <button
-            onClick={() => switchMode(CompareMode.Clubs)}
-            className={`rounded px-2.5 py-1 font-medium transition-colors ${
-              isClubMode
-                ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-black"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            Clubs
-          </button>
-        </div>
-
-        <div className="mb-1 text-2xl font-medium">
-          {isClubMode ? "Compare Clubs" : "Compare Players"}
-        </div>
-
-        <div className="mb-4">
-          <DataFreshnessNote />
-        </div>
-
         {!isClubMode ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-neutral-500">
+          <div className="grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-2 border bg-card p-4">
+              <label className="tf-title text-xs text-muted-foreground">
                 Player 1
               </label>
 
@@ -391,7 +410,7 @@ function RouteComponent() {
                 }
                 onEnter={handleComparePlayers}
                 placeholder="Name#1234"
-                className="w-52"
+                className="h-11 w-full text-base"
                 queryKeyPrefix="compare-player-search"
                 fetchItems={fetchPlayerSuggestions}
                 getKey={(item) => item.name}
@@ -401,12 +420,12 @@ function RouteComponent() {
               />
             </div>
 
-            <span className="pb-[9px] text-sm font-medium text-neutral-400">
+            <span className="tf-headline flex items-center justify-center pr-1 text-4xl italic text-brand-red md:text-5xl">
               vs
             </span>
 
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-neutral-500">
+            <div className="flex min-w-0 flex-col gap-2 border bg-card p-4">
+              <label className="tf-title text-xs text-muted-foreground">
                 Player 2
               </label>
 
@@ -418,7 +437,7 @@ function RouteComponent() {
                 }
                 onEnter={handleComparePlayers}
                 placeholder="Name#1234"
-                className="w-52"
+                className="h-11 w-full text-base"
                 queryKeyPrefix="compare-player-search"
                 fetchItems={fetchPlayerSuggestions}
                 getKey={(item) => item.name}
@@ -428,12 +447,17 @@ function RouteComponent() {
               />
             </div>
 
-            <Button onClick={handleComparePlayers}>Compare</Button>
+            <Button
+              onClick={handleComparePlayers}
+              className="h-11 md:col-span-3"
+            >
+              Compare
+            </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-neutral-500">
+          <div className="grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-2 border bg-card p-4">
+              <label className="tf-title text-xs text-muted-foreground">
                 Club 1
               </label>
 
@@ -445,7 +469,7 @@ function RouteComponent() {
                 }
                 onEnter={handleCompareClubs}
                 placeholder="Club tag"
-                className="w-52"
+                className="h-11 w-full text-base"
                 queryKeyPrefix="compare-club-search"
                 fetchItems={fetchClubSuggestions}
                 getKey={(item) => item.clubTag}
@@ -464,12 +488,12 @@ function RouteComponent() {
               />
             </div>
 
-            <span className="pb-[9px] text-sm font-medium text-neutral-400">
+            <span className="tf-headline flex items-center justify-center pr-1 text-4xl italic text-brand-red md:text-5xl">
               vs
             </span>
 
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-neutral-500">
+            <div className="flex min-w-0 flex-col gap-2 border bg-card p-4">
+              <label className="tf-title text-xs text-muted-foreground">
                 Club 2
               </label>
 
@@ -481,7 +505,7 @@ function RouteComponent() {
                 }
                 onEnter={handleCompareClubs}
                 placeholder="Club tag"
-                className="w-52"
+                className="h-11 w-full text-base"
                 queryKeyPrefix="compare-club-search"
                 fetchItems={fetchClubSuggestions}
                 getKey={(item) => item.clubTag}
@@ -500,25 +524,51 @@ function RouteComponent() {
               />
             </div>
 
-            <Button onClick={handleCompareClubs}>Compare</Button>
+            <Button onClick={handleCompareClubs} className="h-11 md:col-span-3">
+              Compare
+            </Button>
           </div>
         )}
       </div>
 
+      {!isClubMode && !(player1 && player2) && (
+        <SuggestedMatchups mode="players" onPick={pickPlayers} />
+      )}
+
+      {isClubMode && !(club1Tag && club2Tag) && (
+        <SuggestedMatchups mode="clubs" onPick={pickClubs} />
+      )}
+
       {!isClubMode && player1 && player2 && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-4 border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border bg-card p-3 sm:gap-4 sm:p-4">
             <PlayerNameChip
               name={player1}
               notFound={!player1Query.isLoading && player1Data === null}
             />
 
-            <span className="text-center text-xs font-medium uppercase tracking-wider text-neutral-400">
-              Leaderboard
-            </span>
+            <Tally
+              wins={[
+                relevantLbIds.filter(
+                  (id) =>
+                    winner(
+                      getPlayerEntry(player1Data, id)?.rank,
+                      getPlayerEntry(player2Data, id)?.rank,
+                    ) === 0,
+                ).length,
+                relevantLbIds.filter(
+                  (id) =>
+                    winner(
+                      getPlayerEntry(player1Data, id)?.rank,
+                      getPlayerEntry(player2Data, id)?.rank,
+                    ) === 1,
+                ).length,
+              ]}
+            />
 
             <div className="flex justify-end">
               <PlayerNameChip
+                alignEnd
                 name={player2}
                 notFound={!player2Query.isLoading && player2Data === null}
               />
@@ -537,11 +587,11 @@ function RouteComponent() {
 
           {sortedGroups.map(([season, webIds]) => (
             <div key={season}>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <div className="tf-title mb-2 text-sm text-muted-foreground">
                 {season}
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800">
+              <div className="border bg-card">
                 <table className="w-full text-sm">
                   <tbody>
                     {webIds.map((webId, lbLocalIdx) => {
@@ -550,6 +600,7 @@ function RouteComponent() {
                       ] as Leaderboard;
                       const u1 = getPlayerEntry(player1Data, webId);
                       const u2 = getPlayerEntry(player2Data, webId);
+
                       return (
                         <ComparisonRow
                           key={webId}
@@ -576,18 +627,34 @@ function RouteComponent() {
 
       {isClubMode && club1Tag && club2Tag && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-4 border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border bg-card p-3 sm:gap-4 sm:p-4">
             <ClubNameChip
               clubTag={club1Tag}
               notFound={!club1Query.isLoading && club1 === null}
             />
 
-            <span className="text-center text-xs font-medium uppercase tracking-wider text-neutral-400">
-              Leaderboard
-            </span>
+            <Tally
+              wins={[
+                relevantClubLbIds.filter(
+                  (id) =>
+                    winner(
+                      getClubEntry(club1, id)?.clubRank,
+                      getClubEntry(club2, id)?.clubRank,
+                    ) === 0,
+                ).length,
+                relevantClubLbIds.filter(
+                  (id) =>
+                    winner(
+                      getClubEntry(club1, id)?.clubRank,
+                      getClubEntry(club2, id)?.clubRank,
+                    ) === 1,
+                ).length,
+              ]}
+            />
 
             <div className="flex justify-end">
               <ClubNameChip
+                alignEnd
                 clubTag={club2Tag}
                 notFound={!club2Query.isLoading && club2 === null}
               />
@@ -606,11 +673,11 @@ function RouteComponent() {
 
           {clubSortedGroups.map(([season, webIds]) => (
             <div key={season}>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              <div className="tf-title mb-2 text-sm text-muted-foreground">
                 {season}
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800">
+              <div className="border bg-card">
                 <table className="w-full text-sm">
                   <tbody>
                     {webIds.map((webId, idx) => (
@@ -635,30 +702,49 @@ function RouteComponent() {
           Enter a second club tag above and click Compare.
         </p>
       )}
-    </div>
+    </PageWrapper>
   );
 }
 
 const PlayerNameChip = ({
   name,
   notFound,
+  alignEnd,
 }: {
   name: string;
   notFound?: boolean;
+  alignEnd?: boolean;
 }) => {
   const [base, tag] = name.split("#");
+
   return (
-    <div className="flex flex-col gap-0.5">
+    <div
+      className={cn(
+        "flex min-w-0 max-w-full flex-col gap-0.5",
+        alignEnd && "items-end text-right",
+      )}
+    >
       <Link
         to="/players/$playerName"
         params={{ playerName: name }}
-        className="flex w-fit items-center gap-1.5 font-medium hover:underline"
+        className="flex min-w-0 max-w-full items-center gap-1.5 font-medium transition-colors hover:text-brand-red"
       >
-        <UserRoundIcon className="size-4 shrink-0 text-neutral-400" />
+        <UserRoundIcon className="hidden size-4 shrink-0 text-neutral-400 sm:block" />
 
-        <span>{base}</span>
+        <span
+          className={cn(
+            "flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-1.5",
+            alignEnd && "items-end",
+          )}
+        >
+          <span className="max-w-full truncate">{base}</span>
 
-        {tag && <span className="text-neutral-400">#{tag}</span>}
+          {tag && (
+            <span className="text-xs text-neutral-400 sm:text-base">
+              #{tag}
+            </span>
+          )}
+        </span>
       </Link>
 
       {notFound && (
@@ -671,20 +757,27 @@ const PlayerNameChip = ({
 const ClubNameChip = ({
   clubTag,
   notFound,
+  alignEnd,
 }: {
   clubTag: string;
   notFound?: boolean;
+  alignEnd?: boolean;
 }) => {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div
+      className={cn(
+        "flex min-w-0 max-w-full flex-col gap-0.5",
+        alignEnd && "items-end text-right",
+      )}
+    >
       <Link
         to="/clubs/$clubTag"
         params={{ clubTag }}
-        className="flex w-fit items-center gap-1.5 font-medium hover:underline"
+        className="flex min-w-0 max-w-full items-center gap-1.5 font-medium transition-colors hover:text-brand-red"
       >
-        <UsersRoundIcon className="size-4 shrink-0 text-neutral-400" />
+        <UsersRoundIcon className="hidden size-4 shrink-0 text-neutral-400 sm:block" />
 
-        <span>[{clubTag}]</span>
+        <span className="truncate">[{clubTag}]</span>
       </Link>
 
       {notFound && <span className="text-xs text-red-500">Club not found</span>}
@@ -705,13 +798,16 @@ const ClubComparisonRow = ({
 }) => {
   const lb = leaderboards[webId as LeaderboardId] as Leaderboard | undefined;
   const name = lb?.name ?? webId;
+  const w = winner(entry1?.clubRank, entry2?.clubRank);
 
   return (
     <tr
       className={`grid grid-cols-[1fr_auto_1fr] items-center ${!isLast ? "border-b border-neutral-200 dark:border-neutral-800" : ""}`}
     >
-      <td className="px-4 py-3">
-        <ClubStat entry={entry1} />
+      <td
+        className={cn("px-4 py-3", w === 0 && "shadow-[inset_4px_0_0_#d31f3c]")}
+      >
+        <ClubStat entry={entry1} win={w === 0} />
       </td>
 
       <td className="px-4 py-3 text-center">
@@ -719,7 +815,7 @@ const ClubComparisonRow = ({
           <Link
             to="/"
             search={{ lb: webId as LeaderboardId, panel: panels.CLUBS }}
-            className="text-xs font-medium text-neutral-500 hover:underline"
+            className="text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-brand-red"
           >
             {name}
           </Link>
@@ -728,8 +824,13 @@ const ClubComparisonRow = ({
         )}
       </td>
 
-      <td className="px-4 py-3 text-right">
-        <ClubStat entry={entry2} align="right" />
+      <td
+        className={cn(
+          "px-4 py-3 text-right",
+          w === 1 && "shadow-[inset_-4px_0_0_#d31f3c]",
+        )}
+      >
+        <ClubStat entry={entry2} align="right" win={w === 1} />
       </td>
     </tr>
   );
@@ -738,24 +839,25 @@ const ClubComparisonRow = ({
 const ClubStat = ({
   entry,
   align = "left",
+  win = false,
 }: {
   entry: ClubApiLeaderboardEntry | undefined;
   align?: "left" | "right";
+  win?: boolean;
 }) => {
   const side = align === "right" ? "items-end" : "items-start";
 
-  if (!entry)
+  if (!entry) {
     return (
       <div className={`flex flex-col ${side}`}>
         <span className="text-sm text-neutral-400">—</span>
       </div>
     );
+  }
 
   return (
-    <div className={`flex flex-col gap-0.5 ${side}`}>
-      <span className="font-semibold">
-        #{entry.clubRank.toLocaleString("en")}
-      </span>
+    <div className={`flex flex-col gap-1 ${side}`}>
+      <BigRank rank={entry.clubRank} win={win} />
 
       <span className="text-xs text-neutral-500">
         {entry.totalValue.toLocaleString("en")} pts
@@ -780,26 +882,35 @@ const ComparisonRow = ({
   u2: BaseUserWithExtras | undefined;
   isLast: boolean;
 }) => {
+  const w = winner(u1?.rank, u2?.rank);
+
   return (
     <tr
       className={`grid grid-cols-[1fr_auto_1fr] items-center ${!isLast ? "border-b border-neutral-200 dark:border-neutral-800" : ""}`}
     >
-      <td className="px-4 py-3">
-        <PlayerStat user={u1} lb={lb} />
+      <td
+        className={cn("px-4 py-3", w === 0 && "shadow-[inset_4px_0_0_#d31f3c]")}
+      >
+        <PlayerStat user={u1} lb={lb} win={w === 0} />
       </td>
 
       <td className="px-4 py-3 text-center">
         <Link
           to="/"
           search={{ lb: lb.id as LeaderboardId, panel: panels.LEADERBOARD }}
-          className="text-xs font-medium text-neutral-500 hover:underline"
+          className="text-xs font-semibold uppercase text-muted-foreground transition-colors hover:text-brand-red"
         >
           {lb.name}
         </Link>
       </td>
 
-      <td className="px-4 py-3 text-right">
-        <PlayerStat user={u2} lb={lb} align="right" />
+      <td
+        className={cn(
+          "px-4 py-3 text-right",
+          w === 1 && "shadow-[inset_-4px_0_0_#d31f3c]",
+        )}
+      >
+        <PlayerStat user={u2} lb={lb} align="right" win={w === 1} />
       </td>
     </tr>
   );
@@ -809,30 +920,34 @@ const PlayerStat = ({
   user,
   lb,
   align = "left",
+  win = false,
 }: {
   user: BaseUserWithExtras | undefined;
   lb: Leaderboard;
   align?: "left" | "right";
+  win?: boolean;
 }) => {
   const cols = lb.tableColumns;
   const side = align === "right" ? "items-end" : "items-start";
 
-  if (!user)
+  if (!user) {
     return (
       <div className={`flex flex-col ${side}`}>
         <span className="text-sm text-neutral-400">—</span>
       </div>
     );
+  }
 
   return (
-    <div className={`flex flex-col gap-0.5 ${side}`}>
-      <span className="font-semibold">#{user.rank.toLocaleString("en")}</span>
+    <div className={`flex flex-col gap-1 ${side}`}>
+      <BigRank rank={user.rank} win={win} />
 
       {cols.includes("change") && <RankChange change={user.change} />}
 
       {cols.includes("fame") && user.league && (
         <div className="flex items-center gap-1">
           <LeagueImage league={user.league} size={14} />
+
           <span className="text-xs text-neutral-500">{user.league}</span>
         </div>
       )}
@@ -880,21 +995,25 @@ const PlayerStat = ({
 };
 
 const RankChange = ({ change }: { change: number }) => {
-  if (change > 0)
+  if (change > 0) {
     return (
-      <span className="inline-flex items-center text-xs text-indigo-400 dark:text-indigo-300">
+      <span className="inline-flex items-center text-xs text-up">
         <ChevronUp className="size-3" />
+
         {change.toLocaleString("en")}
       </span>
     );
+  }
 
-  if (change < 0)
+  if (change < 0) {
     return (
-      <span className="inline-flex items-center text-xs text-red-500">
+      <span className="inline-flex items-center text-xs text-brand-red">
         <ChevronDown className="size-3" />
+
         {Math.abs(change).toLocaleString("en")}
       </span>
     );
+  }
 
   return (
     <span className="inline-flex items-center text-xs text-neutral-500">
@@ -902,3 +1021,45 @@ const RankChange = ({ change }: { change: number }) => {
     </span>
   );
 };
+
+/** 0 when the first rank is better, 1 when the second is, -1 for a tie or no data. */
+const winner = (a: number | undefined, b: number | undefined) => {
+  if (a === undefined && b === undefined) return -1;
+  if (b === undefined || (a !== undefined && a < b)) return 0;
+  if (a === undefined || b < a) return 1;
+
+  return -1;
+};
+
+const Tally = ({ wins }: { wins: [number, number] }) => (
+  <div className="flex flex-col items-center gap-1">
+    <span className="flex items-center gap-2 text-3xl font-[850] italic leading-none tracking-[-0.05em] sm:text-4xl">
+      <span className={cn(wins[0] > wins[1] && "text-brand-red")}>
+        {wins[0]}
+      </span>
+
+      <span className="text-2xl text-muted-foreground">–</span>
+
+      <span className={cn(wins[1] > wins[0] && "text-brand-red")}>
+        {wins[1]}
+      </span>
+    </span>
+
+    <span className="whitespace-nowrap text-[10px] font-semibold uppercase text-muted-foreground sm:text-[11px]">
+      Leaderboards won
+    </span>
+  </div>
+);
+
+const BigRank = ({ rank, win }: { rank: number; win: boolean }) => (
+  <span
+    className={cn(
+      "text-[28px] font-[850] italic leading-none tracking-[-0.05em]",
+      win && "text-brand-red",
+    )}
+  >
+    <span className="mr-0.5 text-base text-muted-foreground">#</span>
+
+    {rank.toLocaleString("en")}
+  </span>
+);

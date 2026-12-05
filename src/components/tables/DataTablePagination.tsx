@@ -46,8 +46,8 @@ export const DataTablePagination = <TData,>({
   const totalRows = table.getCoreRowModel().rows.length || skeletonCount;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1">
-      <div className="text-sm text-neutral-500">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="text-sm text-muted-foreground">
         {table.getFilteredRowModel().rows.length <
         table.getCoreRowModel().rows.length ? (
           <>
@@ -64,8 +64,9 @@ export const DataTablePagination = <TData,>({
         )}
       </div>
 
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center gap-2">
         <p className="text-sm font-medium">Rows per page</p>
+
         <Select
           value={`${table.getState().pagination.pageSize}`}
           onValueChange={(value) => {
@@ -76,6 +77,7 @@ export const DataTablePagination = <TData,>({
           <SelectTrigger className="h-8 w-[70px]">
             <SelectValue placeholder={table.getState().pagination.pageSize} />
           </SelectTrigger>
+
           <SelectContent side="top" className="font-saira">
             {[5, 10, 20, 30, 40, 50, 100].map((pageSize) => (
               <SelectItem key={pageSize} value={`${pageSize}`}>
@@ -86,7 +88,7 @@ export const DataTablePagination = <TData,>({
         </Select>
       </div>
 
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center justify-between gap-2 max-md:w-full">
         <div className="flex items-center justify-center text-sm font-medium">
           Page {table.getState().pagination.pageIndex + 1} of{" "}
           {table.getCoreRowModel().rows.length
@@ -94,49 +96,55 @@ export const DataTablePagination = <TData,>({
             : Math.ceil(skeletonCount / table.getState().pagination.pageSize)}
         </div>
 
-        <Button
-          variant="outline"
-          className="hidden h-8 w-8 p-0 lg:flex"
-          onClick={() => table.setPageIndex(0)}
-          disabled={!table.getCanPreviousPage()}
-          title="Go to first page"
-        >
-          <span className="sr-only">Go to first page</span>
-          <ChevronsLeft className="size-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="h-8 w-8 p-0"
+            onClick={() => table.setPageIndex(0)}
+            disabled={!table.getCanPreviousPage()}
+            title="Go to first page"
+          >
+            <span className="sr-only">Go to first page</span>
 
-        <Button
-          variant="outline"
-          className="h-8 w-8 p-0"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-          title="Go to previous page"
-        >
-          <span className="sr-only">Go to previous page</span>
-          <ChevronLeft className="size-4" />
-        </Button>
+            <ChevronsLeft className="size-4" />
+          </Button>
 
-        <Button
-          variant="outline"
-          className="h-8 w-8 p-0"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-          title="Go to next page"
-        >
-          <span className="sr-only">Go to next page</span>
-          <ChevronRight className="size-4" />
-        </Button>
+          <Button
+            variant="outline"
+            className="h-8 w-8 p-0"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+            title="Go to previous page"
+          >
+            <span className="sr-only">Go to previous page</span>
 
-        <Button
-          variant="outline"
-          className="hidden h-8 w-8 p-0 lg:flex"
-          onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-          disabled={!table.getCanNextPage()}
-          title="Go to last page"
-        >
-          <span className="sr-only">Go to last page</span>
-          <ChevronsRight className="size-4" />
-        </Button>
+            <ChevronLeft className="size-4" />
+          </Button>
+
+          <Button
+            variant="outline"
+            className="h-8 w-8 p-0"
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+            title="Go to next page"
+          >
+            <span className="sr-only">Go to next page</span>
+
+            <ChevronRight className="size-4" />
+          </Button>
+
+          <Button
+            variant="outline"
+            className="h-8 w-8 p-0"
+            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            disabled={!table.getCanNextPage()}
+            title="Go to last page"
+          >
+            <span className="sr-only">Go to last page</span>
+
+            <ChevronsRight className="size-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

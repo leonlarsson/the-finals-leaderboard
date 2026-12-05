@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { ChevronDown, ChevronUp, ExternalLink, Minus } from "lucide-react";
+import { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { BaseUser, BaseUserWithExtras } from "@/types";
 import { clubBadgeClass } from "@/utils/clubBadge";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { PlayStationIcon, SteamIcon, XboxIcon } from "../icons";
 import LeagueImage from "../LeagueImage";
+import { LeaguePips, leagueColor } from "../LeaguePips";
 import { SponsorImage } from "../SponsorImage";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import {
@@ -30,7 +33,20 @@ export const leaderboardDataTableColumns = (
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Rank" />
       ),
-      cell: ({ getValue }) => getValue().toLocaleString("en"),
+      cell: ({ getValue }) => {
+        const rank = getValue();
+
+        return (
+          <span
+            className={cn(
+              "text-2xl font-[850] italic leading-none tracking-[-0.04em]",
+              rank <= 3 && "text-brand-red",
+            )}
+          >
+            {rank.toLocaleString("en")}
+          </span>
+        );
+      },
     }),
 
     // Change
@@ -41,21 +57,21 @@ export const leaderboardDataTableColumns = (
       ),
       cell: ({ getValue }) => {
         const value = getValue();
+
         return value > 0 ? (
-          <span className="inline-flex items-center text-indigo-400 animate-in slide-in-from-bottom-1 dark:text-indigo-300">
-            {<ChevronUp className="inline h-6" />}
+          <span className="inline-flex items-center gap-0.5 font-semibold text-up">
+            <ChevronUp className="size-4" strokeWidth={3} />
+
             {value.toLocaleString("en")}
           </span>
         ) : value < 0 ? (
-          <span className="inline-flex items-center text-red-500 animate-in slide-in-from-top-1 dark:text-red-500">
-            {<ChevronDown className="inline h-6" />}
+          <span className="inline-flex items-center gap-0.5 font-semibold text-brand-red">
+            <ChevronDown className="size-4" strokeWidth={3} />
+
             {Math.abs(value).toLocaleString("en")}
           </span>
         ) : (
-          <span className="inline-flex items-center text-neutral-500 dark:text-neutral-400">
-            {<Minus className="inline h-5" />}
-            {value.toLocaleString("en")}
-          </span>
+          <Minus className="size-4 text-muted-foreground/60" />
         );
       },
     }),
@@ -72,6 +88,7 @@ export const leaderboardDataTableColumns = (
           // Filter by exact club tag
           if (filterValue.startsWith("clubTag:")) {
             const clubTag = filterValue.replace("clubTag:", "");
+
             return (
               value.original.clubTag?.toLowerCase() === clubTag.toLowerCase()
             );
@@ -80,6 +97,7 @@ export const leaderboardDataTableColumns = (
           // Regular filter
           const regularFilterableValue =
             `${value.original.name} ${value.original.steamName} ${value.original.xboxName} ${value.original.psnName} ${value.original.clubTag}`.toLowerCase();
+
           return regularFilterableValue.includes(filterValue.toLowerCase());
         },
         header: ({ column }) => (
@@ -94,7 +112,13 @@ export const leaderboardDataTableColumns = (
                 <TooltipTrigger asChild className="w-fit">
                   {platformNamesInline(user)}
                 </TooltipTrigger>
-                <TooltipContent>{namePopoverContent(user)}</TooltipContent>
+
+                <TooltipContent
+                  align="start"
+                  className="border bg-popover p-0 text-popover-foreground ring-0"
+                >
+                  {namePopoverContent(user)}
+                </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           ) : (
@@ -107,21 +131,25 @@ export const leaderboardDataTableColumns = (
                   {selectedPlatform === "steam" && (
                     <SteamIcon className="inline size-5 opacity-60" />
                   )}
+
                   {selectedPlatform === "xbox" && (
                     <XboxIcon className="inline size-5 opacity-60" />
                   )}
+
                   {selectedPlatform === "psn" && (
                     <PlayStationIcon className="inline size-5 opacity-60" />
                   )}
                 </>
               )}
+
               <Link
                 to="/players/$playerName"
                 params={{ playerName: user.name }}
-                className="hover:underline"
+                className="transition-colors hover:text-brand-red"
               >
                 {user.name}
               </Link>
+
               <ExternalLink className="size-3 opacity-0 transition-opacity group-hover/playerlink:opacity-40" />
             </span>
           );
@@ -174,32 +202,92 @@ export const leaderboardDataTableColumns = (
         header: ({ column }) => {
           return <DataTableColumnHeader column={column} title="League" />;
         },
-        cell: ({ getValue }) => {
+        cell: ({ getValue, row }) => {
           const { fame, rankScore, league } = getValue();
+          const score = fame ?? rankScore;
+
           return (
             <Popover>
-              <PopoverTrigger className="flex items-center gap-2 rounded px-1 transition-colors hover:bg-neutral-200 dark:hover:bg-neutral-800">
-                <div className="size-[50px]">
-                  {league && <LeagueImage league={league} size={50} />}
+              <PopoverTrigger className="-my-1 flex items-center gap-3 py-1 pr-2 text-left transition-colors hover:bg-foreground/5">
+                <div className="size-[44px]">
+                  {league && <LeagueImage league={league} size={44} />}
                 </div>
 
-                <div className="flex flex-col items-start">
-                  <span>{league}</span>
+                <div className="flex flex-col items-start gap-1.5">
+                  <span className="flex items-center gap-2.5">
+                    <span className="tf-title text-[15px]">{league}</span>
+
+                    {league && <LeaguePips league={league} />}
+                  </span>
+
                   {(fame || rankScore) && (
-                    <span>{(fame ?? rankScore ?? 0).toLocaleString("en")}</span>
+                    <span className="text-sm leading-none text-muted-foreground">
+                      {(fame ?? rankScore ?? 0).toLocaleString("en")}
+                      {rankScore ? " RS" : " fame"}
+                    </span>
                   )}
                 </div>
               </PopoverTrigger>
 
-              <PopoverContent className="flex flex-col items-center justify-center font-saira">
-                <span className="text-xl font-medium">{league}</span>
-                {(fame || rankScore) && (
-                  <span>
-                    {(fame ?? rankScore ?? 0).toLocaleString("en")}{" "}
-                    {rankScore ? "Rank Score" : "fame points"}
-                  </span>
-                )}
-                {league && <LeagueImage league={league} size={160} />}
+              <PopoverContent
+                align="start"
+                className="w-72 overflow-hidden p-0 font-saira"
+              >
+                {/* Slash of league colour behind the badge, dark behind the text */}
+                <div
+                  className="relative flex h-24 items-end gap-3 px-4 pb-3 text-white"
+                  style={{
+                    background: `linear-gradient(110deg, ${leagueColor(league ?? "")} 0 34%, #0c0a0e 34.2%)`,
+                  }}
+                >
+                  <div className="tf-halftone pointer-events-none absolute inset-0" />
+
+                  <div className="relative -mb-8 shrink-0 drop-shadow-[0_6px_10px_rgb(0_0_0/0.35)]">
+                    {league && <LeagueImage league={league} size={96} />}
+                  </div>
+
+                  <div className="relative flex min-w-0 flex-col gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase leading-none text-white/80">
+                      League
+                    </span>
+
+                    <span className="tf-headline whitespace-nowrap text-[24px] [text-shadow:0_1px_0_rgb(0_0_0/0.25)]">
+                      {league}
+                    </span>
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-px bg-border pt-px text-sm">
+                  <div className="flex flex-col gap-1 bg-popover px-4 pb-3 pt-9">
+                    <dt className="text-[11px] font-semibold uppercase text-muted-foreground">
+                      {rankScore !== undefined ? "Rank score" : "Fame"}
+                    </dt>
+
+                    <dd className="text-xl font-bold leading-none">
+                      {(score ?? 0).toLocaleString("en")}
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-col gap-1 bg-popover px-4 pb-3 pt-9">
+                    <dt className="text-[11px] font-semibold uppercase text-muted-foreground">
+                      Rank
+                    </dt>
+
+                    <dd className="text-xl font-bold leading-none">
+                      #{row.original.rank.toLocaleString("en")}
+                    </dd>
+                  </div>
+
+                  {league && league !== "Ruby" && (
+                    <div className="col-span-2 flex items-center justify-between bg-popover px-4 py-3">
+                      <span className="text-[11px] font-semibold uppercase text-muted-foreground">
+                        Tier
+                      </span>
+
+                      <LeaguePips league={league} />
+                    </div>
+                  )}
+                </dl>
               </PopoverContent>
             </Popover>
           );
@@ -336,44 +424,54 @@ const platformNamesInline = (user: BaseUser) => {
   return (
     <div className="flex flex-col gap-1">
       <div>
-        <div className="inline-flex gap-1">
+        <div className="inline-flex items-center gap-1.5">
           {user.clubTag && (
             <ClickableClubTag
               clubTag={user.clubTag}
               officialClubName={user.officialClubName}
             />
           )}
+
           <Link
             to="/players/$playerName"
             params={{ playerName: user.name }}
-            className="group/namelink inline-flex items-center gap-1 hover:underline"
+            className="group/namelink inline-flex items-center gap-1 transition-colors hover:text-brand-red"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="font-medium">{user.name.split("#")[0]}</span>
-            <span className="text-neutral-500">#{user.name.split("#")[1]}</span>
+            <span className="text-[15px] font-semibold">
+              {user.name.split("#")[0]}
+            </span>
+
+            <span className="text-xs text-muted-foreground">
+              #{user.name.split("#")[1]}
+            </span>
+
             <ExternalLink className="size-3 opacity-0 transition-opacity group-hover/namelink:opacity-40" />
           </Link>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1 *:rounded *:bg-neutral-200 *:p-1 *:py-[2px] *:text-xs *:transition-colors *:dark:bg-neutral-800">
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
         {user.steamName && (
           <span className="inline-flex items-center gap-1">
-            <SteamIcon className="size-4 opacity-60" />
+            <SteamIcon className="size-3.5 opacity-70" />
+
             <span>{user.steamName}</span>
           </span>
         )}
 
         {user.xboxName && (
           <span className="inline-flex items-center gap-1">
-            <XboxIcon className="size-4 opacity-60" />
+            <XboxIcon className="size-3.5 opacity-70" />
+
             <span>{user.xboxName}</span>
           </span>
         )}
 
         {user.psnName && (
           <span className="inline-flex items-center gap-1">
-            <PlayStationIcon className="size-4 opacity-60" />
+            <PlayStationIcon className="size-3.5 opacity-70" />
+
             <span>{user.psnName}</span>
           </span>
         )}
@@ -384,57 +482,70 @@ const platformNamesInline = (user: BaseUser) => {
 
 const namePopoverContent = (user: BaseUser) => {
   if (!user.steamName && !user.xboxName && !user.psnName) return;
-  return (
-    <div className="flex flex-col gap-2">
-      {user.clubTag && (
-        <span>
-          Club tag:{" "}
-          <ClickableClubTag
-            clubTag={user.clubTag}
-            officialClubName={user.officialClubName}
-          />
-          {user.officialClubName && (
-            <span className="text-neutral-500"> ({user.officialClubName})</span>
-          )}
-        </span>
-      )}
 
-      <span className="inline-flex gap-1">
-        <img
-          src="/images/misc/Embark.png"
-          className="inline size-5 dark:hidden"
-        />
+  const [name, discriminator] = user.name.split("#");
+  const ids: [ReactNode, string, string | undefined][] = [
+    [
+      <>
+        <img src="/images/misc/Embark.png" className="size-4 dark:hidden" />
+
         <img
           src="/images/misc/Embark-White.png"
-          className="hidden size-5 dark:inline"
+          className="hidden size-4 dark:block"
         />
-        <span className="font-semibold">Embark ID:</span>
-        <span>{user.name}</span>
-      </span>
+      </>,
+      "Embark",
+      user.name,
+    ],
+    [<SteamIcon className="size-4" />, "Steam", user.steamName],
+    [<XboxIcon className="size-4" />, "Xbox", user.xboxName],
+    [<PlayStationIcon className="size-4" />, "PlayStation", user.psnName],
+  ];
 
-      {user.steamName && (
-        <span className="inline-flex gap-1">
-          <SteamIcon className="inline size-5" />
-          <span className="font-semibold">Steam:</span>
-          <span>{user.steamName}</span>
-        </span>
-      )}
+  return (
+    <div className="flex w-72 flex-col">
+      <div className="flex flex-col gap-1.5 border-b px-3 pb-2.5 pt-3">
+        <span className="flex min-w-0 items-baseline gap-1">
+          <span className="tf-title truncate text-lg">{name}</span>
 
-      {user.xboxName && (
-        <span className="inline-flex gap-1">
-          <XboxIcon className="inline size-5" />
-          <span className="font-semibold">Xbox:</span>
-          <span>{user.xboxName}</span>
+          <span className="text-xs text-muted-foreground">
+            #{discriminator}
+          </span>
         </span>
-      )}
 
-      {user.psnName && (
-        <span className="inline-flex gap-1">
-          <PlayStationIcon className="inline size-5" />
-          <span className="font-semibold">PlayStation:</span>
-          <span>{user.psnName}</span>
-        </span>
-      )}
+        {user.clubTag && (
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className={`${clubBadgeClass(!!user.officialClubName)} px-1.5 py-0.5 font-bold leading-none`}
+            >
+              {user.clubTag}
+            </span>
+
+            {user.officialClubName && (
+              <span className="truncate">{user.officialClubName}</span>
+            )}
+          </span>
+        )}
+      </div>
+
+      <dl className="flex flex-col py-1.5">
+        {ids
+          .filter(([, , value]) => value)
+          .map(([icon, label, value]) => (
+            <div
+              key={label}
+              className="grid grid-cols-[16px_76px_minmax(0,1fr)] items-center gap-2 px-3 py-1"
+            >
+              {icon}
+
+              <dt className="text-[11px] font-semibold uppercase text-muted-foreground">
+                {label}
+              </dt>
+
+              <dd className="truncate text-sm font-medium">{value}</dd>
+            </div>
+          ))}
+      </dl>
     </div>
   );
 };
@@ -448,7 +559,7 @@ export const ClickableClubTag = ({
 }) => {
   return (
     <Link
-      className={`${clubBadgeClass(!!officialClubName)} px-1`}
+      className={`${clubBadgeClass(!!officialClubName)} px-1.5 py-0.5 leading-none`}
       title={
         officialClubName
           ? `${officialClubName} — view club page`

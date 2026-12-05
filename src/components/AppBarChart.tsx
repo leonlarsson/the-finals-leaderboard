@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import {
   type ChartConfig,
   ChartContainer,
@@ -15,6 +15,8 @@ type BaseProps = {
   tooltip: React.ComponentProps<typeof ChartTooltip>["content"];
   yAxisWidth?: number;
   className?: string;
+  /** Per-bar fill, e.g. league colors. Defaults to brand red. */
+  barColor?: (entry: Record<string, string | number>) => string;
 };
 
 type ColumnsProps = BaseProps & {
@@ -30,7 +32,7 @@ type BarsProps = BaseProps & {
 type AppBarChartProps = ColumnsProps | BarsProps;
 
 export const AppBarChart = (props: AppBarChartProps) => {
-  const { data, dataKey, tooltip, className } = props;
+  const { data, dataKey, tooltip, className, barColor } = props;
   const config = { [dataKey]: { label: dataKey } } satisfies ChartConfig;
 
   const bar = (
@@ -39,8 +41,14 @@ export const AppBarChart = (props: AppBarChartProps) => {
       fill="#d31f3c"
       isAnimationActive
       animationDuration={400}
-      radius={4}
-    />
+      radius={0}
+      maxBarSize={40}
+    >
+      {barColor &&
+        data.map((entry) => (
+          <Cell key={String(entry.name)} fill={barColor(entry)} />
+        ))}
+    </Bar>
   );
 
   if (props.orientation === "bars") {
@@ -48,6 +56,7 @@ export const AppBarChart = (props: AppBarChartProps) => {
       <ChartContainer config={config} className={cn(CHART_CLASS, className)}>
         <BarChart layout="vertical" data={data}>
           <CartesianGrid horizontal={false} />
+
           <XAxis
             type="number"
             tickLine={false}
@@ -55,6 +64,7 @@ export const AppBarChart = (props: AppBarChartProps) => {
             tickCount={6}
             tickFormatter={props.xAxisFormatter}
           />
+
           <YAxis
             type="category"
             dataKey="name"
@@ -62,7 +72,9 @@ export const AppBarChart = (props: AppBarChartProps) => {
             tickLine={false}
             axisLine={false}
           />
+
           <ChartTooltip content={tooltip} />
+
           {bar}
         </BarChart>
       </ChartContainer>
@@ -73,6 +85,7 @@ export const AppBarChart = (props: AppBarChartProps) => {
     <ChartContainer config={config} className={cn(CHART_CLASS, className)}>
       <BarChart data={data} margin={{ bottom: 20 }}>
         <CartesianGrid vertical={false} />
+
         <XAxis
           dataKey="name"
           tickLine={false}
@@ -81,12 +94,15 @@ export const AppBarChart = (props: AppBarChartProps) => {
           textAnchor="end"
           height={60}
         />
+
         <YAxis
           tickCount={6}
           tickFormatter={props.yAxisFormatter}
           width={props.yAxisWidth}
         />
+
         <ChartTooltip content={tooltip} />
+
         {bar}
       </BarChart>
     </ChartContainer>

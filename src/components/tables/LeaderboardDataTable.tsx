@@ -53,6 +53,7 @@ export function LeaderboardDataTable<TData, TValue>({
       desc: true,
     },
   ]);
+
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
     { id: "name", value: initialNameFilter ?? "" },
     ...(leaderboards[leaderboardId].features.includes("leagueFilter")
@@ -109,7 +110,7 @@ export function LeaderboardDataTable<TData, TValue>({
       <div className="space-y-2">
         {showPagination && <DataTablePagination table={table} type="players" />}
 
-        <div className="rounded-md border">
+        <div>
           <Table className="min-w-[800px] outline-none" tabIndex={-1} ref={ref}>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { Separator } from "../ui/separator";
+import { PanelSection, StatTiles } from "./PanelParts";
 
 const TOP_X_OPTIONS = [10, 20, 30, 50, 100, 200, 500, "all"] as const;
 type TopXOption = (typeof TOP_X_OPTIONS)[number];
@@ -23,10 +23,12 @@ const DEFAULT_TOP_X: TopXOption = 30;
 const getLeaderboardMetadata = (leaderboardVersion: LeaderboardId) => {
   const tableColumns = (leaderboards[leaderboardVersion]?.tableColumns ??
     []) as string[];
+
   if (tableColumns.includes("fame")) return { barChartLabel: "Rank Score" };
   if (tableColumns.includes("fans")) return { barChartLabel: "Fans" };
   if (tableColumns.includes("cashouts")) return { barChartLabel: "Cashouts" };
   if (tableColumns.includes("points")) return { barChartLabel: "Points" };
+
   return { barChartLabel: "Unknown" };
 };
 
@@ -64,9 +66,11 @@ export const ClubsStatsPanel = ({
       users.reduce(
         (acc, user) => {
           if (!user.clubTag) return acc;
+
           if (!acc[user.clubTag]) acc[user.clubTag] = 0;
           acc[user.clubTag] +=
             user.rankScore ?? user.points ?? user.fans ?? user.cashouts ?? 0;
+
           return acc;
         },
         {} as { [clubTag: string]: number },
@@ -77,9 +81,11 @@ export const ClubsStatsPanel = ({
   const tableData = useMemo(() => {
     const memberCounts: { [key: string]: number } = {};
     const officialNames: { [key: string]: string } = {};
+
     for (const user of users) {
       if (user.clubTag) {
         memberCounts[user.clubTag] = (memberCounts[user.clubTag] || 0) + 1;
+
         if (!officialNames[user.clubTag] && user.officialClubName) {
           officialNames[user.clubTag] = user.officialClubName;
         }
@@ -100,8 +106,10 @@ export const ClubsStatsPanel = ({
     0,
   );
 
+  const scopeLabel = `top ${users.length.toLocaleString("en")} ${leaderboard.name}${leaderboard.features.includes("platformSelection") ? ` ${platformName}` : ""} players`;
+
   return (
-    <>
+    <div className="flex flex-col gap-10">
       <ClubsDataTable
         queryState={{ isLoading, isRefetching }}
         columns={
@@ -110,139 +118,102 @@ export const ClubsStatsPanel = ({
         data={tableData}
       />
 
-      <Separator />
+      {users.length === 0 ? (
+        <Loading />
+      ) : (
+        <>
+          <StatTiles
+            tiles={[
+              {
+                label: "Clubs represented",
+                value: amountOfUniqueClubTags.toLocaleString("en"),
+                sub: `In the ${scopeLabel}`,
+              },
+              {
+                label: "Players without a club",
+                value: amountOfPlayersWithoutClub.toLocaleString("en"),
+                sub: `${(amountOfPlayersWithoutClub / users.length).toLocaleString("en", { style: "percent", maximumFractionDigits: 1 })} of the field`,
+              },
+              {
+                label: `Average club ${leaderboardMetadata.barChartLabel.toLowerCase()}`,
+                value: averageClubMetrics.toLocaleString("en", {
+                  maximumFractionDigits: 0,
+                }),
+                sub: "Combined across members",
+              },
+            ]}
+          />
 
-      <div className="rounded-md bg-neutral-100 p-4 text-sm dark:bg-neutral-900/50">
-        <h2 className="mb-1 text-xl font-medium">
-          Club Stats{" "}
-          <span>
-            ({leaderboard.name}
-            {leaderboard.features.includes("platformSelection") && (
-              <span> - {platformName}</span>
-            )}
-            )
-          </span>
-        </h2>
-        {users.length === 0 && <Loading />}
+          <PanelSection
+            title={`Top clubs by ${leaderboardMetadata.barChartLabel}`}
+            description={`Combined ${leaderboardMetadata.barChartLabel.toLowerCase()} of each club's members in the ${scopeLabel}.`}
+            aside={
+              <Select
+                value={String(topXToDisplay)}
+                onValueChange={(v) =>
+                  setTopXToDisplay(
+                    v === "all" ? "all" : (Number(v) as TopXOption),
+                  )
+                }
+              >
+                <SelectTrigger className="h-9 w-fit gap-2">
+                  <SelectValue />
+                </SelectTrigger>
 
-        {users.length !== 0 && (
-          <div>
-            <div className="mb-3 text-lg font-medium">
-              In the top {users.length.toLocaleString("en")} {leaderboard.name}
-              {leaderboard.features.includes("platformSelection") && (
-                <span> {platformName}</span>
-              )}{" "}
-              players...
-            </div>
+                <SelectContent>
+                  {TOP_X_OPTIONS.map((opt) => (
+                    <SelectItem key={opt} value={String(opt)}>
+                      {opt === "all" ? "All clubs" : `Top ${opt}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          >
+            <AppBarChart
+              orientation="columns"
+              data={topClubsByMetric
+                .slice(0, topXToDisplay === "all" ? undefined : topXToDisplay)
+                .toReversed()
+                .map(([clubTag, int]) => ({
+                  name: clubTag,
+                  [leaderboardMetadata.barChartLabel]: int,
+                }))}
+              dataKey={leaderboardMetadata.barChartLabel}
+              yAxisFormatter={(v) => v.toLocaleString("en")}
+              yAxisWidth={100}
+              tooltip={({ label, payload }) => {
+                const clubTag = label as string;
+                const clubPosition =
+                  topClubsByMetric.findIndex(([tag]) => tag === clubTag) + 1;
+                const amount = payload?.[0]?.value as number | undefined;
+                const playersInClub = users.filter(
+                  (user) => user.clubTag === clubTag,
+                ).length;
 
-            <div className="flex flex-col gap-2">
-              <div>
-                There are{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {amountOfUniqueClubTags.toLocaleString("en")}
-                </span>{" "}
-                unique clubs represented
-              </div>
-              <div>
-                There are{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {amountOfPlayersWithoutClub.toLocaleString("en")}
-                </span>{" "}
-                players without a club
-              </div>
+                return (
+                  <div className="flex flex-col gap-1 border bg-popover p-2 text-sm shadow-lg">
+                    <span className="font-bold">
+                      #{clubPosition.toLocaleString("en")} {clubTag}
+                    </span>
 
-              <div>
-                Average club {leaderboardMetadata.barChartLabel.toLowerCase()}:{" "}
-                <span className="rounded bg-neutral-200 px-1 dark:bg-neutral-800">
-                  {averageClubMetrics.toLocaleString("en", {
-                    maximumFractionDigits: 0,
-                  })}
-                </span>
-              </div>
-            </div>
+                    <span className="text-muted-foreground">
+                      {playersInClub.toLocaleString("en")} players in club
+                    </span>
 
-            <Separator className="my-3" />
-
-            <div>
-              <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Select
-                  value={String(topXToDisplay)}
-                  onValueChange={(v) =>
-                    setTopXToDisplay(
-                      v === "all" ? "all" : (Number(v) as TopXOption),
-                    )
-                  }
-                >
-                  <SelectTrigger className="h-8 w-fit text-lg font-medium">
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {TOP_X_OPTIONS.map((opt) => (
-                      <SelectItem key={opt} value={String(opt)}>
-                        {opt === "all" ? "All" : `Top ${opt}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <span className="text-lg font-medium">
-                  clubs by {leaderboardMetadata.barChartLabel}
-                </span>
-
-                <span className="text-sm text-neutral-500">
-                  — data limited to top {users.length.toLocaleString("en")}{" "}
-                  players.
-                </span>
-              </div>
-
-              <AppBarChart
-                orientation="columns"
-                data={topClubsByMetric
-                  .slice(0, topXToDisplay === "all" ? undefined : topXToDisplay)
-                  .toReversed()
-                  .map(([clubTag, int]) => ({
-                    name: clubTag,
-                    [leaderboardMetadata.barChartLabel]: int,
-                  }))}
-                dataKey={leaderboardMetadata.barChartLabel}
-                yAxisFormatter={(v) => v.toLocaleString("en")}
-                yAxisWidth={100}
-                tooltip={({ label, payload }) => {
-                  const clubTag = label as string;
-                  const clubPosition =
-                    topClubsByMetric.findIndex(([tag]) => tag === clubTag) + 1;
-                  const amount = payload?.[0]?.value as number | undefined;
-                  const playersInClub = users.filter(
-                    (user) => user.clubTag === clubTag,
-                  ).length;
-
-                  return (
-                    <div className="flex flex-col gap-1 rounded-lg border bg-white p-2 text-sm dark:bg-black">
-                      <span>{leaderboard.name}</span>
-                      <div className="flex items-center gap-1">
-                        <span className="font-medium">
-                          #{clubPosition.toLocaleString("en")} | {clubTag}
-                        </span>
-                      </div>
+                    {typeof amount === "number" && (
                       <span>
-                        {playersInClub.toLocaleString("en")} players in club
+                        {amount.toLocaleString("en")}{" "}
+                        {leaderboardMetadata.barChartLabel.toLowerCase()}
                       </span>
-                      <Separator />
-                      {typeof amount === "number" && (
-                        <span>
-                          {amount.toLocaleString("en")}{" "}
-                          {leaderboardMetadata.barChartLabel.toLowerCase()}
-                        </span>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-    </>
+                    )}
+                  </div>
+                );
+              }}
+            />
+          </PanelSection>
+        </>
+      )}
+    </div>
   );
 };
