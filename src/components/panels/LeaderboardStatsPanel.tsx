@@ -37,7 +37,7 @@ const ChartContainerWrapper: FC<{
 
 type LeagueThreshold = {
   league: string;
-  topRank: number;
+  lowestRank: number;
   minScore: number;
 };
 
@@ -196,10 +196,16 @@ export const LeaderboardStatsPanel = ({
 
         if (playersInLeague.length === 0) return null;
 
-        const topPlayer = playersInLeague[0];
-        const minScore = topPlayer.fame ?? topPlayer.rankScore ?? 0;
+        // The lowest-ranked player in a league marks what it takes to get in
+        const lastPlayer = playersInLeague.reduce((a, b) =>
+          b.rank > a.rank ? b : a,
+        );
 
-        return { league, topRank: topPlayer.rank, minScore };
+        return {
+          league,
+          lowestRank: lastPlayer.rank,
+          minScore: lastPlayer.fame ?? lastPlayer.rankScore ?? 0,
+        };
       })
       .filter((t): t is LeagueThreshold => t !== null);
   }, [leaderboardVersion, users]);
@@ -494,17 +500,33 @@ export const LeaderboardStatsPanel = ({
           bare
         >
           <div className="overflow-x-auto border bg-card">
-            <table className="w-full min-w-[420px] text-sm">
+            <table className="w-full text-sm">
               <thead>
                 <tr>
                   <th className={panelTableHeadClass}>League</th>
 
-                  <th className={cn(panelTableHeadClass, "text-right")}>
-                    Top rank
+                  <th
+                    className={cn(
+                      panelTableHeadClass,
+                      "whitespace-nowrap text-right",
+                    )}
+                  >
+                    <span className="max-sm:hidden">Rank cutoff</span>
+
+                    <span className="sm:hidden">Rank</span>
                   </th>
 
-                  <th className={cn(panelTableHeadClass, "text-right")}>
-                    Min {scoreLabel.toLowerCase()}
+                  <th
+                    className={cn(
+                      panelTableHeadClass,
+                      "whitespace-nowrap text-right",
+                    )}
+                  >
+                    <span className="max-sm:hidden">
+                      Min {scoreLabel.toLowerCase()}
+                    </span>
+
+                    <span className="sm:hidden">Min score</span>
                   </th>
                 </tr>
               </thead>
@@ -512,23 +534,25 @@ export const LeaderboardStatsPanel = ({
               <tbody className="[&_tr:last-child_td]:border-b-0">
                 {[...leagueThresholds]
                   .reverse()
-                  .map(({ league, topRank, minScore }) => (
+                  .map(({ league, lowestRank, minScore }) => (
                     <tr key={league}>
                       <td className={cn(panelTableCellClass, "py-2")}>
                         <span className="flex items-center gap-2.5">
                           <span
-                            className="h-6 w-1 shrink-0"
+                            className="h-6 w-1 shrink-0 max-sm:hidden"
                             style={{ backgroundColor: leagueColor(league) }}
                           />
 
                           <LeagueImage league={league} size={26} />
 
-                          <span className="font-bold">{league}</span>
+                          <span className="whitespace-nowrap font-bold">
+                            {league}
+                          </span>
                         </span>
                       </td>
 
                       <td className={cn(panelTableCellClass, "text-right")}>
-                        #{topRank.toLocaleString("en")}
+                        #{lowestRank.toLocaleString("en")}
                       </td>
 
                       <td
@@ -636,8 +660,8 @@ const MoversList = ({
   movers: BaseUser[];
   type: "gainer" | "decliner";
 }) => (
-  <div className="border bg-card">
-    <div className="flex items-center gap-2 border-b px-4 py-3">
+  <div className="min-w-0 border bg-card">
+    <div className="flex items-center gap-2 border-b px-3 py-3 sm:px-4">
       {type === "gainer" ? (
         <ChevronUpIcon className="size-4 text-up" strokeWidth={3} />
       ) : (
@@ -654,7 +678,7 @@ const MoversList = ({
         return (
           <li
             key={user.name}
-            className="flex items-center gap-3 border-b px-4 py-2 text-sm last:border-b-0"
+            className="flex items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 sm:px-4"
           >
             <span className="w-14 shrink-0 tabular-nums text-muted-foreground">
               #{user.rank.toLocaleString("en")}

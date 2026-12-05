@@ -73,7 +73,11 @@ function RouteComponent() {
 
   if (isAllLoading) {
     return (
-      <PageWrapper title={playerName.split("#")[0]} meta="Loading standings...">
+      <PageWrapper
+        title={playerName.split("#")[0]}
+        fitTitleChars={playerName.split("#")[0].length}
+        meta="Loading standings..."
+      >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <SkeletonCard key={i} />
@@ -87,6 +91,7 @@ function RouteComponent() {
     return (
       <PageWrapper
         title={playerName.split("#")[0]}
+        fitTitleChars={playerName.split("#")[0].length}
         meta="Could not load this player."
       >
         <ErrorState
@@ -122,6 +127,7 @@ function RouteComponent() {
     return (
       <PageWrapper
         title={playerName.split("#")[0]}
+        fitTitleChars={playerName.split("#")[0].length}
         meta="Not found in the top 10,000 of any leaderboard."
       >
         <div className="flex flex-col gap-4">
@@ -167,6 +173,8 @@ function RouteComponent() {
 
   return (
     <PageWrapper
+      // The small #tag sits on the same line, so count it as two more characters
+      fitTitleChars={baseName.length + (discriminator ? 2 : 0)}
       title={
         <>
           {baseName}

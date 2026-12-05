@@ -72,6 +72,7 @@ export const PanelSection = ({
 );
 
 export const panelTableHeadClass =
-  "border-b px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground";
+  "border-b px-3 py-2.5 text-left text-[11px] max-[380px]:px-2 sm:px-4 font-bold uppercase tracking-wide text-muted-foreground";
 
-export const panelTableCellClass = "border-b px-4 py-2.5 tabular-nums";
+export const panelTableCellClass =
+  "border-b px-3 py-2.5 tabular-nums max-[380px]:px-2 sm:px-4";

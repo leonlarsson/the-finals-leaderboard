@@ -176,7 +176,7 @@ export const CommandPalette = ({
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput
-        placeholder="Search for a player, leaderboard, or command..."
+        placeholder="Search players and leaderboards..."
         value={query}
         onValueChange={setQuery}
         onKeyDown={(e) => {

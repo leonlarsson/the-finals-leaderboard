@@ -23,14 +23,10 @@ import { ShowBand } from "@/components/PageWrapper";
 import { Podium } from "@/components/Podium";
 import { ClubsStatsPanel } from "@/components/panels/ClubsStatsPanel";
 import { LeaderboardStatsPanel } from "@/components/panels/LeaderboardStatsPanel";
+import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { LeaderboardDataTable } from "@/components/tables/LeaderboardDataTable";
 import { getLeaderboardTableColumns } from "@/components/tables/LeaderboardDataTableColumns";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -226,7 +222,7 @@ function RouteComponent() {
     });
 
   const panelTabClass =
-    "h-12 px-3 text-sm font-bold uppercase text-white/80 after:hidden sm:px-5 sm:text-[15px] hover:bg-black/10 hover:text-white disabled:opacity-40 data-[state=active]:bg-background data-[state=active]:text-foreground";
+    "h-12 px-3 text-sm font-bold uppercase text-white/80 after:hidden max-[380px]:px-2 sm:px-5 sm:text-[15px] hover:bg-black/10 hover:text-white disabled:opacity-40 data-[state=active]:bg-background data-[state=active]:text-foreground";
 
   return (
     <>
@@ -292,10 +288,13 @@ function RouteComponent() {
                   )}
                 </span>
 
-                <Popover>
-                  <PopoverTrigger asChild>
+                <ResponsivePopover
+                  title="Favorites"
+                  align="end"
+                  className="w-72 p-0"
+                  trigger={
                     <button
-                      className="flex h-9 items-center gap-1.5 px-2.5 font-semibold uppercase text-white transition-colors hover:bg-black/15"
+                      className="flex h-9 items-center gap-1.5 px-2.5 font-semibold uppercase text-white transition-colors hover:bg-black/15 max-[380px]:px-2"
                       title="Favorites"
                     >
                       <StarIcon className="size-4" />
@@ -303,21 +302,21 @@ function RouteComponent() {
                       {favorites.length + clubFavorites.length > 0 &&
                         favorites.length + clubFavorites.length}
                     </button>
-                  </PopoverTrigger>
-
-                  <FavoritesPopoverContent
+                  }
+                >
+                  <FavoritesList
                     favorites={favorites}
                     clubFavorites={clubFavorites}
                     toggleFavorite={toggleFavorite}
                     toggleClubFavorite={toggleClubFavorite}
                   />
-                </Popover>
+                </ResponsivePopover>
 
                 <TooltipProvider disableHoverableContent>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
-                        className="flex h-9 items-center px-2.5 text-white transition-colors hover:bg-black/15 disabled:opacity-50"
+                        className="flex h-9 items-center px-2.5 text-white transition-colors hover:bg-black/15 disabled:opacity-50 max-[380px]:px-2"
                         onClick={refreshAll}
                         disabled={loadingOrRefetching}
                         aria-label="Refresh"
@@ -561,7 +560,7 @@ const splitLeaderboardName = (name: string) => {
     : { season: undefined, title: name };
 };
 
-const FavoritesPopoverContent = ({
+const FavoritesList = ({
   favorites,
   clubFavorites,
   toggleFavorite,
@@ -572,7 +571,7 @@ const FavoritesPopoverContent = ({
   toggleFavorite: (name: string) => void;
   toggleClubFavorite: (tag: string) => void;
 }) => (
-  <PopoverContent align="end" className="w-72 p-0">
+  <>
     {favorites.length === 0 && clubFavorites.length === 0 ? (
       <p className="p-4 text-sm text-muted-foreground">
         Nothing saved yet. Open a player or club profile and hit{" "}
@@ -589,12 +588,12 @@ const FavoritesPopoverContent = ({
             {favorites.map((name) => (
               <div
                 key={name}
-                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent"
+                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent max-sm:py-0"
               >
                 <Link
                   to="/players/$playerName"
                   params={{ playerName: name }}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm"
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm max-sm:min-h-11 max-sm:gap-2.5 max-sm:text-base"
                 >
                   <UserRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
 
@@ -604,7 +603,8 @@ const FavoritesPopoverContent = ({
                 <FavoriteStarButton
                   favorited
                   onToggle={() => toggleFavorite(name)}
-                  size="size-3.5"
+                  size="size-3.5 max-sm:size-5"
+                  className="max-sm:-mr-1 max-sm:p-2.5"
                 />
               </div>
             ))}
@@ -620,12 +620,12 @@ const FavoritesPopoverContent = ({
             {clubFavorites.map((tag) => (
               <div
                 key={tag}
-                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent"
+                className="flex items-center justify-between gap-1 px-2 py-1.5 hover:bg-accent max-sm:py-0"
               >
                 <Link
                   to="/clubs/$clubTag"
                   params={{ clubTag: tag }}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm"
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-sm max-sm:min-h-11 max-sm:gap-2.5 max-sm:text-base"
                 >
                   <UsersRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
 
@@ -635,7 +635,8 @@ const FavoritesPopoverContent = ({
                 <FavoriteStarButton
                   favorited
                   onToggle={() => toggleClubFavorite(tag)}
-                  size="size-3.5"
+                  size="size-3.5 max-sm:size-5"
+                  className="max-sm:-mr-1 max-sm:p-2.5"
                 />
               </div>
             ))}
@@ -644,14 +645,14 @@ const FavoritesPopoverContent = ({
 
         <Link
           to="/favorites"
-          className="flex items-center justify-between border-t px-4 py-2.5 text-[15px] font-semibold uppercase hover:bg-accent"
+          className="flex items-center justify-between border-t px-4 py-2.5 text-[15px] font-semibold uppercase hover:bg-accent max-sm:py-3.5"
         >
           Open dashboard
           <ArrowRightIcon className="size-4" />
         </Link>
       </div>
     )}
-  </PopoverContent>
+  </>
 );
 
 const panelToFeatureMap: Record<string, LeaderboardFeature> = {

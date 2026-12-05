@@ -28,11 +28,14 @@ export const PageWrapper = ({
   title,
   meta,
   actions,
+  fitTitleChars,
 }: {
   children?: ReactNode;
   title: ReactNode;
   meta: ReactNode;
   actions?: ReactNode;
+  /** Character count of a title that shouldn't break mid-word, like a player name. Shrinks it to fit narrow screens. */
+  fitTitleChars?: number;
 }) => (
   <>
     <ShowBand className="pb-10 pt-[25.5px]">
@@ -45,7 +48,17 @@ export const PageWrapper = ({
 
       <div className="mt-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex min-w-0 flex-col gap-4">
-          <h1 className="tf-headline break-words text-[clamp(2.5rem,5.5vw,4.75rem)]">
+          <h1
+            className="tf-headline break-words text-[clamp(2.5rem,5.5vw,4.75rem)]"
+            style={
+              fitTitleChars
+                ? {
+                    // Headline glyphs average about 0.64em wide, and the page has 1rem padding each side
+                    fontSize: `max(1.75rem, min(clamp(2.5rem, 5.5vw, 4.75rem), calc((100vw - 2rem) / ${(fitTitleChars * 0.64).toFixed(2)})))`,
+                  }
+                : undefined
+            }
+          >
             {title}
           </h1>
 

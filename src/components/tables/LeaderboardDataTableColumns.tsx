@@ -487,7 +487,12 @@ const namePopoverContent = (user: BaseUser) => {
   const ids: [ReactNode, string, string | undefined][] = [
     [
       <>
-        <img src="/images/misc/Embark.png" className="size-4 dark:hidden" />
+        <img
+          src="/images/misc/Embark.png"
+          width={16}
+          height={16}
+          className="size-4 dark:hidden"
+        />
 
         <img
           src="/images/misc/Embark-White.png"

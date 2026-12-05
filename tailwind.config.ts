@@ -13,7 +13,7 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        saira: ["Saira", "sans-serif"],
+        saira: ["Saira", "Saira Fallback", "sans-serif"],
       },
       colors: {
         "brand-red": "#d31f3c",

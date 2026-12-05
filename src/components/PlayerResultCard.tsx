@@ -6,6 +6,7 @@ import {
   ResultCardShell,
   SeasonAppearances,
 } from "@/components/SeasonAppearances";
+import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { panels } from "@/types";
 import { clubBadgeClass } from "@/utils/clubBadge";
@@ -55,9 +56,16 @@ export const PlayerResultCard = ({
             to="/players/$playerName"
             params={{ playerName: player.name }}
             title={player.name}
-            className="flex min-w-0 items-baseline gap-1 transition-colors hover:text-brand-red"
+            className="flex min-w-0 flex-wrap items-baseline gap-x-1 transition-colors hover:text-brand-red"
           >
-            <span className="tf-title truncate text-xl">{base}</span>
+            <span
+              className={cn(
+                "tf-title min-w-0 [overflow-wrap:anywhere] sm:text-xl",
+                base.length > 12 ? "text-base" : "text-lg",
+              )}
+            >
+              {base}
+            </span>
 
             {tag && (
               <span className="shrink-0 text-sm font-medium text-muted-foreground">

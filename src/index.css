@@ -73,7 +73,7 @@ body {
 
   /* Recharts axis and label text */
   text {
-    font-family: "Saira", sans-serif !important;
+    font-family: "Saira", "Saira Fallback", sans-serif !important;
   }
 }
 
@@ -81,7 +81,7 @@ body {
   /* The show's headline type: heavy Saira, tight and uppercase */
   .tf-headline {
     @apply font-[850] uppercase leading-[0.86] tracking-[-0.05em];
-    font-family: "Saira Headline", "Saira", sans-serif;
+    font-family: "Saira Headline", "Saira Headline Fallback", sans-serif;
   }
 
   .tf-title {

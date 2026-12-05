@@ -1,10 +1,16 @@
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  Link,
+  Outlet,
+  useRouterState,
+} from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { CommandPalette } from "@/components/CommandPalette";
 import CommunityProgress from "@/components/CommunityProgress";
 import { GitHubIcon, XTwitterIcon } from "@/components/icons";
 import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
+import { NotFound } from "@/components/NotFound";
 import { Notice } from "@/components/Notice";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -20,6 +26,7 @@ import { modKeyLabel } from "@/utils/platform";
 
 export const Route = createRootRoute({
   component: RootComponent,
+  notFoundComponent: NotFound,
 });
 
 const navLinkClass =
@@ -71,6 +78,58 @@ const NavItems = () => (
     </Link>
   </>
 );
+
+/** Scrollable nav row for small screens. Edges fade only while there's more to scroll to. */
+const MobileNav = () => {
+  const ref = useRef<HTMLElement>(null);
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const [fade, setFade] = useState({ start: false, end: false });
+
+  const updateFade = () => {
+    const el = ref.current;
+    if (!el) return;
+
+    setFade({
+      start: el.scrollLeft > 4,
+      end: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  };
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    el.querySelector<HTMLElement>("[data-status=active]")?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+    updateFade();
+
+    window.addEventListener("resize", updateFade);
+
+    return () => window.removeEventListener("resize", updateFade);
+  }, [pathname]);
+
+  return (
+    <nav
+      ref={ref}
+      onScroll={updateFade}
+      className={cn(
+        "flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 [scrollbar-width:none] sm:justify-start sm:px-5 lg:hidden [&::-webkit-scrollbar]:hidden",
+        fade.start && fade.end
+          ? "[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+          : fade.end
+            ? "[mask-image:linear-gradient(to_right,black_88%,transparent)]"
+            : fade.start &&
+              "[mask-image:linear-gradient(to_right,transparent,black_12%)]",
+      )}
+    >
+      <NavItems />
+    </nav>
+  );
+};
 
 // A skewed red plate, like the stickers on the show's set
 const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
@@ -204,9 +263,7 @@ function RootComponent() {
             </div>
           </div>
 
-          <nav className="flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 [scrollbar-width:none] max-[460px]:[mask-image:linear-gradient(to_right,black_82%,transparent)] sm:justify-start sm:px-5 lg:hidden">
-            <NavItems />
-          </nav>
+          <MobileNav />
         </header>
 
         <Notice />
@@ -252,10 +309,10 @@ function RootComponent() {
               </p>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 onClick={share}
-                className="mr-3 text-sm font-semibold uppercase text-white transition-colors hover:text-brand-red"
+                className="mr-3 whitespace-nowrap text-sm font-semibold uppercase text-white transition-colors hover:text-brand-red"
               >
                 {shareLabel}
               </button>

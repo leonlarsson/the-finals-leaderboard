@@ -44,7 +44,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
           .includes(filterValue.toLowerCase());
       },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Club Tag" />
+        <DataTableColumnHeader column={column} title="Club" />
       ),
       cell: ({ getValue, row }) => (
         <ClickableClubTag

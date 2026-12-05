@@ -11,15 +11,11 @@ import {
   type PlayerResult,
   PlayerResultCard,
 } from "@/components/PlayerResultCard";
+import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { SearchInput } from "@/components/SearchInput";
 import { SearchSkeletons } from "@/components/SearchSkeletons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useFavorites } from "@/hooks/useFavorites";
 import type { BaseUserWithExtras } from "@/types";
 import {
@@ -360,8 +356,10 @@ function RouteComponent() {
           />
 
           <div className="flex flex-wrap gap-2">
-            <Popover>
-              <PopoverTrigger asChild>
+            <ResponsivePopover
+              title="Leaderboards"
+              className="w-56 p-1.5"
+              trigger={
                 <Button
                   variant="outline"
                   size="sm"
@@ -373,59 +371,59 @@ function RouteComponent() {
 
                   <ChevronDownIcon className="size-3 text-neutral-400" />
                 </Button>
-              </PopoverTrigger>
+              }
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex gap-0.5">
+                  <button
+                    onClick={handleSelectAll}
+                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base font-medium transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    All
+                  </button>
 
-              <PopoverContent align="start" className="w-56 p-1.5">
-                <div className="flex flex-col gap-0.5">
-                  <div className="flex gap-0.5">
-                    <button
-                      onClick={handleSelectAll}
-                      className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm font-medium transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    >
-                      All
-                    </button>
-
-                    <button
-                      onClick={handleClearAll}
-                      className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    >
-                      Reset
-                    </button>
-                  </div>
-
-                  <div className="my-1 border-t border-neutral-200 dark:border-neutral-700" />
-
-                  <div className="max-h-72 overflow-y-auto">
-                    {leaderboardsByGroup.map((group) => (
-                      <div key={group.label}>
-                        <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                          {group.label}
-                        </div>
-
-                        {group.items.map((lb) => (
-                          <label
-                            key={lb.id}
-                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                          >
-                            <Checkbox
-                              checked={selectedIds.has(lb.id)}
-                              onCheckedChange={(v) =>
-                                handleToggleLb(lb.id, Boolean(v))
-                              }
-                            />
-
-                            {lb.name}
-                          </label>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                  <button
+                    onClick={handleClearAll}
+                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    Reset
+                  </button>
                 </div>
-              </PopoverContent>
-            </Popover>
 
-            <Popover>
-              <PopoverTrigger asChild>
+                <div className="my-1 border-t" />
+
+                <div className="max-h-72 overflow-y-auto max-sm:max-h-none">
+                  {leaderboardsByGroup.map((group) => (
+                    <div key={group.label}>
+                      <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-400 max-sm:px-4 max-sm:pt-3">
+                        {group.label}
+                      </div>
+
+                      {group.items.map((lb) => (
+                        <label
+                          key={lb.id}
+                          className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                        >
+                          <Checkbox
+                            checked={selectedIds.has(lb.id)}
+                            onCheckedChange={(v) =>
+                              handleToggleLb(lb.id, Boolean(v))
+                            }
+                          />
+
+                          {lb.name}
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ResponsivePopover>
+
+            <ResponsivePopover
+              title="Platforms"
+              className="w-40 p-1.5"
+              trigger={
                 <Button
                   variant="outline"
                   size="sm"
@@ -437,39 +435,37 @@ function RouteComponent() {
 
                   <ChevronDownIcon className="size-3 text-neutral-400" />
                 </Button>
-              </PopoverTrigger>
-
-              <PopoverContent align="start" className="w-40 p-1.5">
-                <div className="flex flex-col gap-0.5">
-                  <div className="flex gap-0.5">
-                    <button
-                      onClick={handleSelectAllPlatforms}
-                      className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    >
-                      Reset
-                    </button>
-                  </div>
-
-                  <div className="my-1 border-t border-neutral-200 dark:border-neutral-700" />
-
-                  {namePlatformOptions.map((platform) => (
-                    <label
-                      key={platform.id}
-                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    >
-                      <Checkbox
-                        checked={selectedPlatforms.has(platform.id)}
-                        onCheckedChange={(v) =>
-                          handleTogglePlatform(platform.id, Boolean(v))
-                        }
-                      />
-
-                      {platform.label}
-                    </label>
-                  ))}
+              }
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex gap-0.5">
+                  <button
+                    onClick={handleSelectAllPlatforms}
+                    className="flex flex-1 items-center rounded px-2 py-1.5 text-left text-sm max-sm:min-h-11 max-sm:px-4 max-sm:text-base text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    Reset
+                  </button>
                 </div>
-              </PopoverContent>
-            </Popover>
+
+                <div className="my-1 border-t" />
+
+                {namePlatformOptions.map((platform) => (
+                  <label
+                    key={platform.id}
+                    className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm transition-colors max-sm:min-h-11 max-sm:gap-3 max-sm:px-4 max-sm:text-base hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    <Checkbox
+                      checked={selectedPlatforms.has(platform.id)}
+                      onCheckedChange={(v) =>
+                        handleTogglePlatform(platform.id, Boolean(v))
+                      }
+                    />
+
+                    {platform.label}
+                  </label>
+                ))}
+              </div>
+            </ResponsivePopover>
 
             <label className="flex h-9 w-fit cursor-pointer items-center gap-2 border border-foreground/25 px-3 font-saira text-sm font-semibold uppercase transition-colors hover:border-foreground hover:bg-foreground/5">
               <Checkbox

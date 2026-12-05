@@ -104,7 +104,7 @@ export const ResultCardShell = ({
 }) => (
   <article className="group/card border bg-card">
     <div className="flex min-h-20 items-stretch border-b">
-      <div className="flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 border-r bg-muted/40 px-2 py-3 sm:w-24">
+      <div className="flex w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 border-r bg-muted/40 px-1 py-3 sm:w-24">
         <span className="text-[10px] font-bold uppercase leading-none tracking-wide text-muted-foreground">
           Best
         </span>
@@ -115,8 +115,10 @@ export const ResultCardShell = ({
             bestRank === Infinity
               ? "text-2xl text-muted-foreground"
               : bestRank >= 1000
-                ? "text-lg sm:text-xl"
-                : "text-2xl sm:text-3xl",
+                ? "text-base sm:text-xl"
+                : bestRank >= 100
+                  ? "text-xl sm:text-2xl"
+                  : "text-2xl sm:text-3xl",
             bestRank <= 3 && "text-brand-red",
           )}
         >

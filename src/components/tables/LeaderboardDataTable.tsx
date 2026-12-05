@@ -10,8 +10,7 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { Fragment, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { Fragment, useRef, useState } from "react";
 import {
   Table,
   TableBody,
@@ -20,9 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { BaseUserWithExtras } from "@/types";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { DataTablePagination } from "./DataTablePagination";
 import { LeaderboardDataTableToolbar } from "./LeaderboardDataTableToolbar";
+import { LeaderboardMobileList } from "./LeaderboardMobileList";
 
 interface LeaderboatdDataTableProps<TData, TValue> {
   leaderboardId: LeaderboardId;
@@ -85,18 +86,10 @@ export function LeaderboardDataTable<TData, TValue>({
     },
   });
 
-  const ref = useHotkeys<HTMLTableElement>(["ArrowLeft", "ArrowRight"], (e) => {
-    if (e.key === "ArrowLeft" && table.getCanPreviousPage()) {
-      table.previousPage();
-    }
-
-    if (e.key === "ArrowRight" && table.getCanNextPage()) {
-      table.nextPage();
-    }
-  });
-
   // Pagination falls back to a 10K row count while loading, so hide it when there's no data at all
   const showPagination = queryState.isLoading || data.length > 0;
+
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="space-y-3">
@@ -107,11 +100,24 @@ export function LeaderboardDataTable<TData, TValue>({
         />
       )}
 
-      <div className="space-y-2">
-        {showPagination && <DataTablePagination table={table} type="players" />}
+      <div ref={listTopRef} className="scroll-mt-4 space-y-2">
+        {showPagination && (
+          <DataTablePagination table={table} type="players" hotkeys />
+        )}
 
-        <div>
-          <Table className="min-w-[800px] outline-none" tabIndex={-1} ref={ref}>
+        <div className="md:hidden">
+          <LeaderboardMobileList
+            leaderboardId={leaderboardId}
+            users={table
+              .getRowModel()
+              .rows.map((row) => row.original as BaseUserWithExtras)}
+            isLoading={queryState.isLoading}
+            skeletonRows={table.getState().pagination.pageSize}
+          />
+        </div>
+
+        <div className="max-md:hidden">
+          <Table className="min-w-[600px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-inherit">
@@ -181,7 +187,13 @@ export function LeaderboardDataTable<TData, TValue>({
           </Table>
         </div>
 
-        {showPagination && <DataTablePagination table={table} type="players" />}
+        {showPagination && (
+          <DataTablePagination
+            table={table}
+            type="players"
+            scrollTarget={listTopRef}
+          />
+        )}
       </div>
     </div>
   );

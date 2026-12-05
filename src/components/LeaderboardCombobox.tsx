@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { FC, useState } from "react";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
+import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -11,12 +12,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useLeaderboardFavorites } from "@/hooks/useLeaderboardFavorites";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import {
   defaultSeason,
@@ -48,6 +45,7 @@ export const LeaderboardCombobox: FC<{
   onBand,
 }) => {
   const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
   const { isLeaderboardFavorite, toggleLeaderboardFavorite } =
     useLeaderboardFavorites();
 
@@ -89,6 +87,7 @@ export const LeaderboardCombobox: FC<{
           setOpen(false);
         }}
         onPointerEnter={() => onHoverItem?.(lb.id as LeaderboardId)}
+        className={cn(isMobile && "min-h-12 text-[15px]")}
       >
         <CheckIcon
           className={cn(
@@ -102,69 +101,80 @@ export const LeaderboardCombobox: FC<{
         <FavoriteStarButton
           favorited={favorited}
           onToggle={() => toggleLeaderboardFavorite(lb.id as LeaderboardId)}
-          size="size-3.5"
+          size={isMobile ? "size-5" : "size-3.5"}
           stopPropagation
+          className={cn(isMobile && "-my-2 -mr-2 p-2")}
         />
       </CommandItem>
     );
   };
 
+  const trigger = (
+    <Button
+      variant={onBand ? "band" : "outline"}
+      role="combobox"
+      aria-expanded={open}
+      className={cn(
+        "h-10 w-max select-none justify-between gap-2 max-sm:h-11 max-sm:w-full",
+        currentLeaderboard.group === group
+          ? onBand
+            ? "border-white bg-white text-brand-red hover:bg-white/90"
+            : "border-foreground"
+          : onBand
+            ? "text-white/85"
+            : "text-muted-foreground",
+      )}
+    >
+      {currentLeaderboard.group === group ? (
+        <span>{currentLeaderboard.name}</span>
+      ) : (
+        triggerLabel
+      )}
+
+      <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50" />
+    </Button>
+  );
+
+  const list = (
+    <Command className={cn(isMobile && "min-h-0 flex-1 rounded-none")}>
+      <CommandInput placeholder="Search leaderboards..." />
+
+      <CommandList
+        className={cn(isMobile && "max-h-none flex-1 overscroll-contain")}
+      >
+        <CommandEmpty>No leaderboard found.</CommandEmpty>
+
+        {favoriteItems.length > 0 && (
+          <>
+            <CommandGroup heading="Favorites">
+              {favoriteItems.map((lb) => renderItem(lb, "favorite-"))}
+            </CommandGroup>
+
+            <CommandSeparator />
+          </>
+        )}
+
+        {seasonGroups.map(({ season, items: seasonItems }) => (
+          <CommandGroup
+            key={season}
+            heading={seasonGroups.length > 1 ? season : undefined}
+          >
+            {seasonItems.map((lb) => renderItem(lb))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </Command>
+  );
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant={onBand ? "band" : "outline"}
-          role="combobox"
-          aria-expanded={open}
-          className={cn(
-            "h-10 w-max select-none justify-between gap-2",
-            currentLeaderboard.group === group
-              ? onBand
-                ? "border-white bg-white text-brand-red hover:bg-white/90"
-                : "border-foreground"
-              : onBand
-                ? "text-white/85"
-                : "text-muted-foreground",
-          )}
-        >
-          {currentLeaderboard.group === group ? (
-            <span>{currentLeaderboard.name}</span>
-          ) : (
-            triggerLabel
-          )}
-
-          <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-
-      <PopoverContent className="w-64 p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Search leaderboards..." />
-
-          <CommandList>
-            <CommandEmpty>No leaderboard found.</CommandEmpty>
-
-            {favoriteItems.length > 0 && (
-              <>
-                <CommandGroup heading="Favorites">
-                  {favoriteItems.map((lb) => renderItem(lb, "favorite-"))}
-                </CommandGroup>
-
-                <CommandSeparator />
-              </>
-            )}
-
-            {seasonGroups.map(({ season, items: seasonItems }) => (
-              <CommandGroup
-                key={season}
-                heading={seasonGroups.length > 1 ? season : undefined}
-              >
-                {seasonItems.map((lb) => renderItem(lb))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <ResponsivePopover
+      open={open}
+      onOpenChange={setOpen}
+      title={triggerLabel}
+      trigger={trigger}
+      className="w-64 p-0"
+    >
+      {list}
+    </ResponsivePopover>
   );
 };

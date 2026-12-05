@@ -7,6 +7,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { RefObject } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Button } from "../ui/button";
 import {
@@ -20,18 +21,24 @@ import {
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;
   type: "players" | "clubs";
+  /** Bind the arrow keys to paging. Only one pagination per table should, or each press skips several pages. */
+  hotkeys?: boolean;
+  /** Scrolled back into view after paging, for a pagination that sits below its table. */
+  scrollTarget?: RefObject<HTMLElement | null>;
 }
 
 export const DataTablePagination = <TData,>({
   table,
   type,
+  hotkeys = false,
+  scrollTarget,
 }: DataTablePaginationProps<TData>) => {
   useHotkeys(
     "ArrowLeft",
     () => {
       if (table.getCanPreviousPage()) table.previousPage();
     },
-    { enableOnFormTags: false },
+    { enableOnFormTags: false, enabled: hotkeys },
   );
 
   useHotkeys(
@@ -39,8 +46,18 @@ export const DataTablePagination = <TData,>({
     () => {
       if (table.getCanNextPage()) table.nextPage();
     },
-    { enableOnFormTags: false },
+    { enableOnFormTags: false, enabled: hotkeys },
   );
+
+  const goToPage = (pageIndex: number) => {
+    table.setPageIndex(pageIndex);
+
+    const target = scrollTarget?.current;
+
+    if (target && target.getBoundingClientRect().top < 0) {
+      target.scrollIntoView({ block: "start" });
+    }
+  };
 
   const skeletonCount = type === "players" ? 10_000 : 5_000;
   const totalRows = table.getCoreRowModel().rows.length || skeletonCount;
@@ -74,7 +91,10 @@ export const DataTablePagination = <TData,>({
             table.setPageSize(Number(value));
           }}
         >
-          <SelectTrigger className="h-8 w-[70px]">
+          <SelectTrigger
+            className="h-8 w-[70px] max-sm:h-10 max-sm:w-20"
+            aria-label="Rows per page"
+          >
             <SelectValue placeholder={table.getState().pagination.pageSize} />
           </SelectTrigger>
 
@@ -89,18 +109,18 @@ export const DataTablePagination = <TData,>({
       </div>
 
       <div className="flex items-center justify-between gap-2 max-md:w-full">
-        <div className="flex items-center justify-center text-sm font-medium">
+        <div className="flex items-center justify-center whitespace-nowrap text-sm font-medium">
           Page {table.getState().pagination.pageIndex + 1} of{" "}
           {table.getCoreRowModel().rows.length
             ? table.getPageCount()
             : Math.ceil(skeletonCount / table.getState().pagination.pageSize)}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Button
             variant="outline"
-            className="h-8 w-8 p-0"
-            onClick={() => table.setPageIndex(0)}
+            className="size-8 p-0 max-sm:size-10"
+            onClick={() => goToPage(0)}
             disabled={!table.getCanPreviousPage()}
             title="Go to first page"
           >
@@ -111,8 +131,8 @@ export const DataTablePagination = <TData,>({
 
           <Button
             variant="outline"
-            className="h-8 w-8 p-0"
-            onClick={() => table.previousPage()}
+            className="size-8 p-0 max-sm:size-10"
+            onClick={() => goToPage(table.getState().pagination.pageIndex - 1)}
             disabled={!table.getCanPreviousPage()}
             title="Go to previous page"
           >
@@ -123,8 +143,8 @@ export const DataTablePagination = <TData,>({
 
           <Button
             variant="outline"
-            className="h-8 w-8 p-0"
-            onClick={() => table.nextPage()}
+            className="size-8 p-0 max-sm:size-10"
+            onClick={() => goToPage(table.getState().pagination.pageIndex + 1)}
             disabled={!table.getCanNextPage()}
             title="Go to next page"
           >
@@ -135,8 +155,8 @@ export const DataTablePagination = <TData,>({
 
           <Button
             variant="outline"
-            className="h-8 w-8 p-0"
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            className="size-8 p-0 max-sm:size-10"
+            onClick={() => goToPage(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
             title="Go to last page"
           >

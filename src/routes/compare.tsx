@@ -805,12 +805,15 @@ const ClubComparisonRow = ({
       className={`grid grid-cols-[1fr_auto_1fr] items-center ${!isLast ? "border-b border-neutral-200 dark:border-neutral-800" : ""}`}
     >
       <td
-        className={cn("px-4 py-3", w === 0 && "shadow-[inset_4px_0_0_#d31f3c]")}
+        className={cn(
+          "px-3 py-3 sm:px-4",
+          w === 0 && "shadow-[inset_4px_0_0_#d31f3c]",
+        )}
       >
-        <ClubStat entry={entry1} win={w === 0} />
+        <ClubStat entry={entry1} lb={lb} win={w === 0} />
       </td>
 
-      <td className="px-4 py-3 text-center">
+      <td className="px-1 py-3 text-center max-sm:max-w-[6.5rem] sm:px-4">
         {lb ? (
           <Link
             to="/"
@@ -826,22 +829,42 @@ const ClubComparisonRow = ({
 
       <td
         className={cn(
-          "px-4 py-3 text-right",
+          "px-3 py-3 text-right sm:px-4",
           w === 1 && "shadow-[inset_-4px_0_0_#d31f3c]",
         )}
       >
-        <ClubStat entry={entry2} align="right" win={w === 1} />
+        <ClubStat entry={entry2} lb={lb} align="right" win={w === 1} />
       </td>
     </tr>
   );
 };
 
+/** A club's combined total, in the unit its leaderboard ranks by. */
+const formatClubTotal = (value: number, lb: Leaderboard | undefined) => {
+  const cols = (lb?.tableColumns ?? []) as string[];
+
+  if (cols.includes("fame")) return `${value.toLocaleString("en")} RS`;
+  if (cols.includes("fans")) return `${value.toLocaleString("en")} fans`;
+
+  if (cols.includes("cashouts")) {
+    return value.toLocaleString("en", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    });
+  }
+
+  return `${value.toLocaleString("en")} pts`;
+};
+
 const ClubStat = ({
   entry,
+  lb,
   align = "left",
   win = false,
 }: {
   entry: ClubApiLeaderboardEntry | undefined;
+  lb: Leaderboard | undefined;
   align?: "left" | "right";
   win?: boolean;
 }) => {
@@ -859,11 +882,11 @@ const ClubStat = ({
     <div className={`flex flex-col gap-1 ${side}`}>
       <BigRank rank={entry.clubRank} win={win} />
 
-      <span className="text-xs text-neutral-500">
-        {entry.totalValue.toLocaleString("en")} pts
+      <span className="whitespace-nowrap text-xs text-neutral-500">
+        {formatClubTotal(entry.totalValue, lb)}
       </span>
 
-      <span className="text-xs text-neutral-500">
+      <span className="whitespace-nowrap text-xs text-neutral-500">
         {entry.memberCount.toLocaleString("en")} member
         {entry.memberCount === 1 ? "" : "s"}
       </span>
@@ -889,12 +912,15 @@ const ComparisonRow = ({
       className={`grid grid-cols-[1fr_auto_1fr] items-center ${!isLast ? "border-b border-neutral-200 dark:border-neutral-800" : ""}`}
     >
       <td
-        className={cn("px-4 py-3", w === 0 && "shadow-[inset_4px_0_0_#d31f3c]")}
+        className={cn(
+          "px-3 py-3 sm:px-4",
+          w === 0 && "shadow-[inset_4px_0_0_#d31f3c]",
+        )}
       >
         <PlayerStat user={u1} lb={lb} win={w === 0} />
       </td>
 
-      <td className="px-4 py-3 text-center">
+      <td className="px-1 py-3 text-center max-sm:max-w-[6.5rem] sm:px-4">
         <Link
           to="/"
           search={{ lb: lb.id as LeaderboardId, panel: panels.LEADERBOARD }}
@@ -906,7 +932,7 @@ const ComparisonRow = ({
 
       <td
         className={cn(
-          "px-4 py-3 text-right",
+          "px-3 py-3 text-right sm:px-4",
           w === 1 && "shadow-[inset_-4px_0_0_#d31f3c]",
         )}
       >
@@ -948,7 +974,9 @@ const PlayerStat = ({
         <div className="flex items-center gap-1">
           <LeagueImage league={user.league} size={14} />
 
-          <span className="text-xs text-neutral-500">{user.league}</span>
+          <span className="whitespace-nowrap text-xs text-neutral-500">
+            {user.league}
+          </span>
         </div>
       )}
 

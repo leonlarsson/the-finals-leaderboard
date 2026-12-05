@@ -116,6 +116,7 @@ export const ClubsStatsPanel = ({
           clubsDataTableColumns(leaderboardVersion) as ColumnDef<unknown>[]
         }
         data={tableData}
+        valueLabel={leaderboardMetadata.barChartLabel}
       />
 
       {users.length === 0 ? (
