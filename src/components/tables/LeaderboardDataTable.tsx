@@ -28,6 +28,9 @@ import { DataTablePagination } from "./DataTablePagination";
 import { LeaderboardDataTableToolbar } from "./LeaderboardDataTableToolbar";
 import { LeaderboardMobileList } from "./LeaderboardMobileList";
 
+/** Lists up to this many rows fit on the default page, so they don't need pagination */
+export const SHORT_LIST_ROWS = 10;
+
 interface LeaderboatdDataTableProps<TData, TValue> {
   leaderboardId: LeaderboardId;
   queryState: {
@@ -40,6 +43,12 @@ interface LeaderboatdDataTableProps<TData, TValue> {
   initialLeagues?: string[];
   /** The toolbar syncs filters with the main page's URL, so hide it on other routes. */
   showToolbar?: boolean;
+  /** Hide the pagination when all rows fit on one page, e.g. for short lists */
+  hidePaginationIfSinglePage?: boolean;
+  /** localStorage key for the page size, so other pages don't share the main leaderboard's setting */
+  pageSizeStorageKey?: string;
+  /** What the pagination calls the rows, e.g. "members" on the club page */
+  paginationType?: "players" | "members";
 }
 
 export function LeaderboardDataTable<TData, TValue>({
@@ -50,6 +59,9 @@ export function LeaderboardDataTable<TData, TValue>({
   initialNameFilter,
   initialLeagues,
   showToolbar = true,
+  hidePaginationIfSinglePage = false,
+  pageSizeStorageKey = "tfl-table-page-size",
+  paginationType = "players",
 }: LeaderboatdDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([
     {
@@ -82,7 +94,7 @@ export function LeaderboardDataTable<TData, TValue>({
     initialState: {
       pagination: {
         pageSize: Math.min(
-          Number(localStorage.getItem("tfl-table-page-size")) || 10,
+          Number(localStorage.getItem(pageSizeStorageKey)) || 10,
           100,
         ),
       },
@@ -132,6 +144,13 @@ export function LeaderboardDataTable<TData, TValue>({
     <p className="text-muted-foreground">No players to show.</p>
   );
 
+  // Short lists like a club roster skip pagination while loading and when everything fits on one page.
+  // Longer lists keep it, otherwise picking a big page size would hide the page size selector
+  const hidePagination =
+    hidePaginationIfSinglePage &&
+    (queryState.isLoading ||
+      (table.getPageCount() <= 1 && data.length <= SHORT_LIST_ROWS));
+
   return (
     <div className="space-y-3">
       {showToolbar && (
@@ -142,10 +161,11 @@ export function LeaderboardDataTable<TData, TValue>({
       )}
 
       <div ref={listTopRef} className="scroll-mt-4 space-y-2">
-        {(queryState.isLoading || hasRows) && (
+        {!hidePagination && (queryState.isLoading || hasRows) && (
           <DataTablePagination
             table={table}
-            type="players"
+            type={paginationType}
+            pageSizeStorageKey={pageSizeStorageKey}
             isLoading={queryState.isLoading}
             hotkeys
           />
@@ -229,14 +249,16 @@ export function LeaderboardDataTable<TData, TValue>({
           </Table>
         </div>
 
-        {(queryState.isLoading || table.getPageCount() > 1) && (
-          <DataTablePagination
-            table={table}
-            type="players"
-            isLoading={queryState.isLoading}
-            scrollTarget={listTopRef}
-          />
-        )}
+        {!hidePagination &&
+          (queryState.isLoading || table.getPageCount() > 1) && (
+            <DataTablePagination
+              table={table}
+              type={paginationType}
+              pageSizeStorageKey={pageSizeStorageKey}
+              isLoading={queryState.isLoading}
+              scrollTarget={listTopRef}
+            />
+          )}
       </div>
     </div>
   );

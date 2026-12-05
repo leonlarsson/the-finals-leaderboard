@@ -1,57 +1,94 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ChevronDownIcon,
-  ExternalLinkIcon,
+  CheckIcon,
+  GitCompareArrowsIcon,
+  Link2Icon,
   SearchIcon,
   StarIcon,
 } from "lucide-react";
-import { ReactNode, useEffect, useMemo, useState } from "react";
-import { AppBarChart } from "@/components/AppBarChart";
+import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
+import { ClubPageSkeleton } from "@/components/club/ClubPageSkeleton";
+import { ClubPlayerRanksTab } from "@/components/club/ClubPlayerRanksTab";
+import { ClubRankTab } from "@/components/club/ClubRankTab";
+import { ClubRosterTab } from "@/components/club/ClubRosterTab";
+import { ClubStatsTab } from "@/components/club/ClubStatsTab";
+import { ClubSummaryCards } from "@/components/club/ClubSummaryCards";
+import {
+  ClubTab,
+  clubTabs,
+  PlayerRanksView,
+  playerRanksViews,
+} from "@/components/club/clubSearch";
+import { currentSeason } from "@/components/club/clubSeason";
+import {
+  useClubLeaderboard,
+  useClubLeaderboards,
+} from "@/components/club/useClubLeaderboard";
 import { ErrorState } from "@/components/ErrorState";
-import { LeaderboardCombobox } from "@/components/LeaderboardCombobox";
 import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
-import { PanelSection } from "@/components/panels/PanelParts";
-import { LeaderboardDataTable } from "@/components/tables/LeaderboardDataTable";
-import { getLeaderboardTableColumns } from "@/components/tables/LeaderboardDataTableColumns";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
 import { cn } from "@/lib/utils";
-import { BaseUserWithExtras, panels, platforms } from "@/types";
+import { CompareMode } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
-import { fetchData } from "@/utils/fetchData";
 import {
   apiIdToWebId,
   defaultLeaderboardId,
+  getSeasonGroup,
   LeaderboardId,
   leaderboards,
 } from "@/utils/leaderboards";
-import { rankAxis, rankToBarValue } from "@/utils/rankScale";
 
-const STANDINGS_PREVIEW = 8;
-const ROSTER_PREVIEW = 24;
-
-// Newest leaderboard first, unknown ids last
-const leaderboardOrder = Object.keys(leaderboards);
-const leaderboardSortIndex = (apiId: string) => {
-  const i = leaderboardOrder.indexOf(apiIdToWebId(apiId));
-
-  return i === -1 ? leaderboardOrder.length : i;
-};
+// Invalid values (e.g. removed leaderboards) fall back to the defaults instead of erroring
+const searchParamsSchema = z.object({
+  tab: z.enum(clubTabs).optional().catch(undefined),
+  view: z.enum(playerRanksViews).optional().catch(undefined),
+  lb: z
+    .enum(
+      Object.values(leaderboards).map((x) => x.id) as [
+        LeaderboardId,
+        ...LeaderboardId[],
+      ],
+    )
+    .optional()
+    .catch(undefined),
+});
 
 export const Route = createFileRoute("/clubs/$clubTag")({
+  validateSearch: (search) => searchParamsSchema.parse(search),
   component: RouteComponent,
 });
 
+const tabLabels: Record<ClubTab, string> = {
+  "club-rank": "Standings",
+  "player-ranks": "Players",
+  stats: "Stats",
+  roster: "Roster",
+};
+
+const tabClass =
+  "h-12 px-3 text-sm font-bold uppercase text-white/80 after:hidden max-[380px]:px-2 max-[380px]:text-[13px] sm:px-5 sm:text-[15px] hover:bg-black/10 hover:text-white data-[state=active]:bg-background data-[state=active]:text-foreground";
+
 function RouteComponent() {
   const { clubTag } = Route.useParams();
+  const {
+    tab,
+    view: viewParam,
+    lb: selectedMemberLb,
+  } = Route.useSearch({
+    select: ({ tab, view, lb }) => ({
+      tab: tab ?? "club-rank",
+      view,
+      lb,
+    }),
+  });
+  const navigate = Route.useNavigate();
   const { isClubFavorite, toggleClubFavorite } = useClubFavorites();
-  const [standingsFilter, setStandingsFilter] = useState("");
-  const [playersFilter, setPlayersFilter] = useState("");
-  const [showAllStandings, setShowAllStandings] = useState(false);
-  const [showAllMembers, setShowAllMembers] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const query = useQuery({
     queryKey: ["club", clubTag],
@@ -59,19 +96,7 @@ function RouteComponent() {
     staleTime: Infinity,
   });
 
-  // The URL tag can be any casing, the API returns the club's real one
-  const displayTag = query.data?.clubTag ?? clubTag;
-
-  useEffect(() => {
-    document.title = `[${displayTag}] · Enhanced Leaderboard – THE FINALS`;
-
-    return () => {
-      document.title = "Enhanced Leaderboard – THE FINALS";
-    };
-  }, [displayTag]);
-
-  // Member leaderboards: only leaderboards where the club has members in the top 10K
-  // Kept in the same order as `leaderboards` (newest first)
+  // Only leaderboards where the club has members in the top 10K, newest first
   const memberLbIds = useMemo(() => {
     const clubLbIds = new Set(
       (query.data?.leaderboards ?? []).map((lb) =>
@@ -84,7 +109,75 @@ function RouteComponent() {
       .map((lb) => lb.id as LeaderboardId);
   }, [query.data?.leaderboards]);
 
-  const [selectedMemberLb, setSelectedMemberLb] = useState<LeaderboardId>();
+  const setSelectedMemberLb = (id: LeaderboardId) =>
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        view: "leaderboard",
+        lb: id === defaultLeaderboardId ? undefined : id,
+      }),
+    });
+
+  // Current season leaderboards the club has members on, shared by the header and the tabs
+  const seasonLbIds = useMemo(
+    () => memberLbIds.filter((id) => getSeasonGroup(id) === currentSeason),
+    [memberLbIds],
+  );
+
+  // A selected leaderboard, or a club with nothing this season, opens the "By leaderboard" view
+  const defaultView = (lb: LeaderboardId | undefined): PlayerRanksView =>
+    lb || seasonLbIds.length === 0 ? "leaderboard" : "season";
+  const view = viewParam ?? defaultView(selectedMemberLb);
+
+  const setPlayerRanksView = (newView: PlayerRanksView) =>
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        view: newView === defaultView(prev.lb) ? undefined : newView,
+      }),
+    });
+
+  // Same requests as the Players and Stats tabs, so they're shared
+  const seasonQueries = useClubLeaderboards(seasonLbIds, clubTag);
+
+  // Only shown when every request worked, a partial count would be wrong
+  const activeMemberCount = seasonQueries.isSuccess
+    ? new Set(
+        seasonQueries.data.flatMap((rows) =>
+          (rows ?? []).map((user) => user.name.toLowerCase()),
+        ),
+      ).size
+    : undefined;
+
+  // Official esports orgs have their name on the leaderboard rows, not in the club data.
+  // Clubs without this season's data use their first leaderboard, the same request as the By leaderboard view
+  const fallbackLbQuery = useClubLeaderboard(
+    seasonLbIds.length === 0 ? memberLbIds[0] : undefined,
+    clubTag,
+  );
+
+  const foundClubName = [...seasonQueries.data, fallbackLbQuery.data]
+    .flatMap((rows) => rows ?? [])
+    .find((user) => user.officialClubName)?.officialClubName;
+
+  // Some names are just the tag (e.g. TSM), which would show it twice
+  const officialClubName =
+    foundClubName?.toLowerCase() === clubTag.toLowerCase()
+      ? undefined
+      : foundClubName;
+
+  useEffect(() => {
+    const name = officialClubName
+      ? `${officialClubName} [${clubTag}]`
+      : `[${clubTag}]`;
+
+    document.title = `${name} · Enhanced Leaderboard – THE FINALS`;
+
+    return () => {
+      document.title = "Enhanced Leaderboard – THE FINALS";
+    };
+  }, [clubTag, officialClubName]);
+
   const memberLbId =
     selectedMemberLb && memberLbIds.includes(selectedMemberLb)
       ? selectedMemberLb
@@ -92,41 +185,18 @@ function RouteComponent() {
         ? defaultLeaderboardId
         : memberLbIds[0];
 
-  const memberLbIdSet = useMemo(() => new Set(memberLbIds), [memberLbIds]);
-
-  // Members of this club in the top 10K of the selected leaderboard, known before its data loads
-  const memberLbMemberCount = query.data?.leaderboards.find(
-    (lb) => apiIdToWebId(lb.leaderboardId) === memberLbId,
-  )?.memberCount;
-
-  const memberLbQuery = useQuery({
-    queryKey: ["leaderboard", memberLbId, platforms.CROSSPLAY],
-    queryFn: memberLbId
-      ? () => fetchData(memberLbId, platforms.CROSSPLAY)
-      : skipToken,
-    staleTime: Infinity,
-  });
-
-  // TanStack Table expects a stable columns reference
-  const memberColumns = useMemo(
-    () =>
-      memberLbId
-        ? getLeaderboardTableColumns(memberLbId, platforms.CROSSPLAY)
-        : [],
-    [memberLbId],
-  );
-
-  const memberLbUsers = useMemo(
-    () =>
-      ((memberLbQuery.data ?? []) as BaseUserWithExtras[]).filter(
-        (user) => user.clubTag?.toLowerCase() === clubTag.toLowerCase(),
-      ),
-    [memberLbQuery.data, clubTag],
-  );
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   if (query.isLoading) {
     return (
-      <PageWrapper title={clubTag} meta="Loading club data..."></PageWrapper>
+      <PageWrapper title={clubTag} meta="Loading club data...">
+        <ClubPageSkeleton />
+      </PageWrapper>
     );
   }
 
@@ -171,339 +241,142 @@ function RouteComponent() {
 
   const favorited = isClubFavorite(club.clubTag);
 
-  const filteredStandings = club.leaderboards
-    .filter((lb) => {
-      const name =
-        leaderboards[apiIdToWebId(lb.leaderboardId) as LeaderboardId]?.name ??
-        lb.leaderboardId;
-
-      return name.toLowerCase().includes(standingsFilter.trim().toLowerCase());
-    })
-    .sort(
-      (a, b) =>
-        leaderboardSortIndex(a.leaderboardId) -
-        leaderboardSortIndex(b.leaderboardId),
-    );
-  const visibleStandings =
-    showAllStandings || standingsFilter.trim()
-      ? filteredStandings
-      : filteredStandings.slice(0, STANDINGS_PREVIEW);
-
-  const filteredMembers = club.members
-    .filter((member) =>
-      member.name.toLowerCase().includes(playersFilter.trim().toLowerCase()),
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const visibleMembers =
-    showAllMembers || playersFilter.trim()
-      ? filteredMembers
-      : filteredMembers.slice(0, ROSTER_PREVIEW);
-
   return (
     <PageWrapper
-      title={club.clubTag}
+      title={
+        officialClubName ? (
+          <>
+            {officialClubName}
+
+            <span className="ml-3 align-baseline text-[0.45em] text-white/70">
+              {club.clubTag}
+            </span>
+          </>
+        ) : (
+          club.clubTag
+        )
+      }
       meta={
         <>
           {club.members.length.toLocaleString("en")}{" "}
-          {club.members.length === 1 ? "member" : "members"} in the top 10K of
-          any leaderboard. Data can be up to 4 hours old.
+          {club.members.length === 1 ? "member" : "members"} all-time
+          {activeMemberCount !== undefined &&
+            (activeMemberCount > 0
+              ? ` · ${activeMemberCount.toLocaleString("en")} active in ${currentSeason}`
+              : ` · not active in ${currentSeason}`)}
+          . Data can be up to 4 hours old.
         </>
       }
       actions={
-        <Button
-          variant="band"
-          size="sm"
-          onClick={() => toggleClubFavorite(club.clubTag)}
-          className={cn(
-            "max-sm:size-11",
-            favorited && "border-white bg-white text-brand-red",
-          )}
-          title={favorited ? "Remove from favorites" : "Add to favorites"}
-        >
-          <StarIcon className={cn(favorited && "fill-current")} />
+        <>
+          <Button variant="band" size="sm" asChild>
+            <Link
+              to="/compare"
+              search={{ clubs: [club.clubTag], mode: CompareMode.Clubs }}
+            >
+              <GitCompareArrowsIcon />
 
-          <span className="hidden sm:inline">
-            {favorited ? "Saved" : "Favorite"}
-          </span>
-        </Button>
+              <span className="hidden sm:inline">Compare</span>
+            </Link>
+          </Button>
+
+          <Button variant="band" size="sm" onClick={handleShare}>
+            {copied ? (
+              <>
+                <CheckIcon />
+
+                <span className="hidden sm:inline">Copied</span>
+              </>
+            ) : (
+              <>
+                <Link2Icon />
+
+                <span className="hidden sm:inline">Share</span>
+              </>
+            )}
+          </Button>
+
+          <Button
+            variant="band"
+            size="sm"
+            onClick={() => toggleClubFavorite(club.clubTag)}
+            className={cn(favorited && "border-white bg-white text-brand-red")}
+            title={favorited ? "Remove from favorites" : "Add to favorites"}
+          >
+            <StarIcon className={cn(favorited && "fill-current")} />
+
+            <span className="hidden sm:inline">
+              {favorited ? "Saved" : "Favorite"}
+            </span>
+          </Button>
+        </>
+      }
+      bottom={
+        <Tabs
+          className="mt-8 select-none"
+          value={tab}
+          onValueChange={(value) =>
+            navigate({
+              search: (prev) => ({
+                ...prev,
+                tab: value === "club-rank" ? undefined : (value as ClubTab),
+              }),
+            })
+          }
+        >
+          <TabsList className="h-12">
+            {clubTabs.map((id) => (
+              <TabsTrigger key={id} value={id} className={tabClass}>
+                {tabLabels[id]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       }
     >
       <div className="flex flex-col gap-10">
-        <Section
-          title="Standings"
-          aside={
-            club.leaderboards.length > STANDINGS_PREVIEW && (
-              <Input
-                type="search"
-                placeholder="Filter leaderboards..."
-                className="h-9 sm:w-60"
-                value={standingsFilter}
-                onChange={(e) => setStandingsFilter(e.target.value)}
-              />
-            )
-          }
-        >
-          {filteredStandings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No leaderboards match &ldquo;{standingsFilter}&rdquo;.
-            </p>
-          ) : (
-            <div className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3 xl:grid-cols-4">
-              {visibleStandings.map((standing) => (
-                <Link
-                  key={standing.leaderboardId}
-                  to="/"
-                  search={{
-                    lb: apiIdToWebId(standing.leaderboardId),
-                    panel: panels.CLUBS,
-                    clubTag: `exactCt:${club.clubTag}`,
-                  }}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border bg-card px-3 py-2.5 transition-[border-color,box-shadow] hover:border-brand-red hover:shadow-[inset_4px_0_0_#d31f3c] sm:items-end sm:gap-y-3 sm:p-4"
-                >
-                  <span className="col-start-1 row-start-1 line-clamp-2 text-xs font-semibold uppercase text-muted-foreground sm:col-span-2">
-                    {leaderboards[
-                      apiIdToWebId(standing.leaderboardId) as LeaderboardId
-                    ]?.name ?? `Unknown (${standing.leaderboardId})`}
-                  </span>
+        <ClubSummaryCards
+          club={club}
+          clubTag={clubTag}
+          memberLbIds={memberLbIds}
+        />
 
-                  <span
-                    className={cn(
-                      "col-start-2 row-span-2 row-start-1 text-[30px] font-[850] italic leading-[0.8] tracking-[-0.05em] sm:col-start-1 sm:row-span-1 sm:row-start-2 sm:text-[40px]",
-                      standing.clubRank <= 3 && "text-brand-red",
-                    )}
-                  >
-                    <span className="mr-0.5 text-[0.5em] text-muted-foreground">
-                      #
-                    </span>
-
-                    {standing.clubRank.toLocaleString("en")}
-                  </span>
-
-                  <span className="col-start-1 row-start-2 flex items-baseline gap-1.5 text-xs leading-none text-muted-foreground sm:col-start-2 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
-                    Combined
-                    <span className="text-sm font-semibold text-foreground">
-                      {standing.totalValue.toLocaleString("en")}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {!standingsFilter.trim() &&
-            filteredStandings.length > STANDINGS_PREVIEW && (
-              <ShowAllToggle
-                expanded={showAllStandings}
-                onToggle={() => setShowAllStandings((v) => !v)}
-                label={`Show all ${filteredStandings.length} leaderboards`}
-              />
-            )}
-        </Section>
-
-        {club.leaderboards.length >= 2 && (
-          <PanelSection
-            title="Rank across leaderboards"
-            description="Taller bar, better finish."
-          >
-            <AppBarChart
-              data={[...club.leaderboards]
-                .sort((a, b) => b.clubRank - a.clubRank)
-                .map((lb) => ({
-                  id: lb.leaderboardId,
-                  clubRank: lb.clubRank,
-                  name:
-                    leaderboards[
-                      apiIdToWebId(lb.leaderboardId) as LeaderboardId
-                    ]?.nameShort ?? lb.leaderboardId,
-                  Rank: rankToBarValue(lb.clubRank),
-                }))}
-              dataKey="Rank"
-              yAxisFormatter={rankAxis.formatter}
-              yAxisDomain={rankAxis.domain}
-              yAxisTicks={rankAxis.ticks}
-              tooltip={({ label, payload }) => {
-                const clubRank = payload?.[0]?.payload?.clubRank as
-                  | number
-                  | undefined;
-                const lbId = payload?.[0]?.payload?.id as string | undefined;
-                const lbName =
-                  leaderboards[apiIdToWebId(lbId ?? "") as LeaderboardId]
-                    ?.name ?? label;
-
-                return (
-                  <div className="flex flex-col gap-1 border bg-popover p-2 text-sm shadow-lg">
-                    <span className="font-medium">{lbName}</span>
-
-                    {typeof clubRank === "number" && (
-                      <span>Rank #{clubRank.toLocaleString("en")}</span>
-                    )}
-                  </div>
-                );
-              }}
-            />
-          </PanelSection>
+        {/* Keyed by club so filters and sorting reset when switching clubs */}
+        {tab === "club-rank" && (
+          <ClubRankTab
+            key={clubTag}
+            club={club}
+            clubTag={clubTag}
+            memberLbIds={memberLbIds}
+          />
         )}
 
-        {memberLbId && (
-          <div className="flex flex-col gap-3">
-            <h2 className="tf-title text-xl">Member leaderboards</h2>
-
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              {(["select1", "select2"] as const)
-                .filter((group) =>
-                  memberLbIds.some((id) => leaderboards[id].group === group),
-                )
-                .map((group) => (
-                  <LeaderboardCombobox
-                    key={group}
-                    group={group}
-                    currentLeaderboard={leaderboards[memberLbId]}
-                    onSelect={setSelectedMemberLb}
-                    availableIds={memberLbIdSet}
-                  />
-                ))}
-            </div>
-
-            {memberLbQuery.isError ? (
-              <ErrorState
-                title="Failed to load leaderboard data"
-                onRetry={() => memberLbQuery.refetch()}
-              />
-            ) : (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>
-                    <span className="font-medium">
-                      {(memberLbMemberCount ?? 0).toLocaleString("en")}
-                    </span>{" "}
-                    {memberLbMemberCount === 1 ? "member is" : "members are"} in
-                    the top 10K of {leaderboards[memberLbId].name}.
-                  </span>
-
-                  <Link
-                    to="/"
-                    search={{
-                      lb: memberLbId,
-                      name: `clubTag:${club.clubTag}`,
-                    }}
-                    className="flex items-center gap-1 font-medium transition-colors hover:text-brand-red"
-                  >
-                    <ExternalLinkIcon className="size-3.5" />
-                    View on main leaderboard
-                  </Link>
-                </div>
-
-                <LeaderboardDataTable
-                  key={memberLbId}
-                  leaderboardId={memberLbId}
-                  showToolbar={false}
-                  queryState={{
-                    isLoading: memberLbQuery.isLoading,
-                    isRefetching: memberLbQuery.isRefetching,
-                  }}
-                  columns={memberColumns}
-                  data={memberLbUsers}
-                />
-              </div>
-            )}
-          </div>
+        {tab === "player-ranks" && (
+          <ClubPlayerRanksTab
+            key={clubTag}
+            club={club}
+            clubTag={clubTag}
+            memberLbIds={memberLbIds}
+            seasonLbIds={seasonLbIds}
+            memberLbId={memberLbId}
+            view={view}
+            onSelectView={setPlayerRanksView}
+            onSelectLeaderboard={setSelectedMemberLb}
+          />
         )}
 
-        <div className="flex flex-col gap-3">
-          <h2 className="tf-title text-xl">Roster</h2>
+        {tab === "stats" && (
+          <ClubStatsTab
+            key={clubTag}
+            club={club}
+            clubTag={clubTag}
+            memberLbIds={memberLbIds}
+            seasonLbIds={seasonLbIds}
+          />
+        )}
 
-          {club.members.length > 0 && (
-            <Input
-              type="search"
-              placeholder="Filter players..."
-              className="h-9 sm:max-w-xs"
-              value={playersFilter}
-              onChange={(e) => setPlayersFilter(e.target.value)}
-            />
-          )}
-
-          <div className="flex flex-wrap gap-1.5">
-            {filteredMembers.length === 0 ? (
-              <p className="text-sm text-neutral-500">
-                No players match &ldquo;{playersFilter}&rdquo;.
-              </p>
-            ) : (
-              visibleMembers.map((member) => {
-                const [name, tag] = member.name.split("#");
-
-                return (
-                  <Link
-                    key={member.name}
-                    to="/players/$playerName"
-                    params={{ playerName: member.name }}
-                    className="flex items-center border bg-card px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-brand-red hover:text-brand-red max-sm:min-h-10"
-                  >
-                    <span>
-                      {name}
-
-                      {tag && (
-                        <span className="text-xs font-normal text-muted-foreground">
-                          #{tag}
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                );
-              })
-            )}
-          </div>
-
-          {!playersFilter.trim() && filteredMembers.length > ROSTER_PREVIEW && (
-            <ShowAllToggle
-              expanded={showAllMembers}
-              onToggle={() => setShowAllMembers((v) => !v)}
-              label={`Show all ${filteredMembers.length} players`}
-            />
-          )}
-        </div>
+        {tab === "roster" && <ClubRosterTab key={clubTag} club={club} />}
       </div>
     </PageWrapper>
   );
 }
-
-const Section = ({
-  title,
-  aside,
-  children,
-}: {
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) => (
-  <section className="flex flex-col gap-3">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <h2 className="tf-title text-xl">{title}</h2>
-
-      {aside}
-    </div>
-
-    {children}
-  </section>
-);
-
-const ShowAllToggle = ({
-  expanded,
-  onToggle,
-  label,
-}: {
-  expanded: boolean;
-  onToggle: () => void;
-  label: string;
-}) => (
-  <Button
-    variant="outline"
-    size="sm"
-    onClick={onToggle}
-    aria-expanded={expanded}
-    className="self-start"
-  >
-    {expanded ? "Show fewer" : label}
-
-    <ChevronDownIcon className={cn(expanded && "rotate-180")} />
-  </Button>
-);

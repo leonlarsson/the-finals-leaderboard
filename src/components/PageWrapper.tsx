@@ -29,6 +29,7 @@ export const PageWrapper = ({
   meta,
   actions,
   fitTitleChars,
+  bottom,
 }: {
   children?: ReactNode;
   title: ReactNode;
@@ -36,9 +37,14 @@ export const PageWrapper = ({
   actions?: ReactNode;
   /** Character count of a title that shouldn't break mid-word, like a player name. Shrinks it to fit narrow screens. */
   fitTitleChars?: number;
+  /** Rendered flush with the band's bottom edge, e.g. folder tabs. */
+  bottom?: ReactNode;
 }) => (
   <>
-    <ShowBand className="pb-10 pt-[25.5px]">
+    <ShowBand
+      className={cn("pt-[25.5px]", bottom ? "pb-0" : "pb-10")}
+      bottom={bottom}
+    >
       <Link
         to="/"
         className="flex w-fit items-center gap-1.5 text-[15px] font-semibold uppercase text-white/80 transition-colors hover:text-white"

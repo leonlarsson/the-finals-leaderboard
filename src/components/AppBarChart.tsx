@@ -6,8 +6,9 @@ import {
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 
+// The hidden tooltip still takes up space, so clip it or it can widen the page on phones
 const CHART_CLASS =
-  "my-2 h-[440px] w-full [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-neutral-500/10 dark:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-white/10";
+  "my-2 h-[440px] w-full overflow-hidden [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-neutral-500/10 dark:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-white/10";
 
 type BaseProps = {
   data: Record<string, string | number>[];
@@ -17,12 +18,15 @@ type BaseProps = {
   className?: string;
   /** Per-bar fill, e.g. league colors. Defaults to brand red. */
   barColor?: (entry: Record<string, string | number>) => string;
+  /** Set to false for charts of whole numbers like member counts */
+  allowDecimals?: boolean;
+  /** Fixed range for the value axis, e.g. [0, 3]. Recharts picks a rounded range by default */
+  valueDomain?: [number, number];
 };
 
 type ColumnsProps = BaseProps & {
   orientation?: "columns";
   yAxisFormatter?: (v: number) => string;
-  yAxisDomain?: [number, number];
   yAxisTicks?: number[];
 };
 
@@ -65,6 +69,9 @@ export const AppBarChart = (props: AppBarChartProps) => {
             axisLine={false}
             tickCount={6}
             tickFormatter={props.xAxisFormatter}
+            allowDecimals={props.allowDecimals}
+            domain={props.valueDomain}
+            allowDataOverflow={props.valueDomain !== undefined}
           />
 
           <YAxis
@@ -100,8 +107,10 @@ export const AppBarChart = (props: AppBarChartProps) => {
         <YAxis
           tickCount={6}
           tickFormatter={props.yAxisFormatter}
+          allowDecimals={props.allowDecimals}
+          domain={props.valueDomain}
+          allowDataOverflow={props.valueDomain !== undefined}
           width={props.yAxisWidth}
-          domain={props.yAxisDomain}
           ticks={props.yAxisTicks}
           interval={props.yAxisTicks ? 0 : undefined}
         />

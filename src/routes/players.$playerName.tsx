@@ -346,7 +346,7 @@ function RouteComponent() {
                 }))}
               dataKey="Rank"
               yAxisFormatter={rankAxis.formatter}
-              yAxisDomain={rankAxis.domain}
+              valueDomain={rankAxis.domain}
               yAxisTicks={rankAxis.ticks}
               tooltip={({ label }) => {
                 const entry = playerEntries.find(

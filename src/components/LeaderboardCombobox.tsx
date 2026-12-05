@@ -30,7 +30,8 @@ import {
 // Groups items by season (via seasonOrder/getSeasonGroup) so the long
 // "Older Leaderboards" list stays scannable instead of one flat list.
 export const LeaderboardCombobox: FC<{
-  group: "select1" | "select2";
+  /** Which dropdown this is. Without it, one dropdown lists the leaderboards from both */
+  group?: "select1" | "select2";
   currentLeaderboard: Leaderboard;
   onSelect: (id: LeaderboardId) => void;
   onHoverItem?: (id: LeaderboardId) => void;
@@ -54,7 +55,7 @@ export const LeaderboardCombobox: FC<{
 
   const items = Object.values(leaderboards).filter(
     (x) =>
-      x.group === group &&
+      (!group || x.group === group) &&
       x.enabled &&
       (!availableIds || availableIds.has(x.id as LeaderboardId)),
   );
@@ -70,16 +71,19 @@ export const LeaderboardCombobox: FC<{
     }))
     .filter((x) => x.items.length > 0);
 
-  const triggerLabel =
-    group === "select1"
+  const triggerLabel = !group
+    ? "Leaderboards"
+    : group === "select1"
       ? `Season ${defaultSeason} Leaderboards`
       : "Older Leaderboards";
 
-  const isCurrentGroup = currentLeaderboard.group === group;
+  const isCurrentGroup = !group || currentLeaderboard.group === group;
 
   // Phones and the hero below xl name just the season so both pickers fit a row; the headline names the board
-  const shortTriggerLabel =
-    group === "select1"
+  // A single combined picker has the row to itself, so it keeps the full name
+  const shortTriggerLabel = !group
+    ? currentLeaderboard.name
+    : group === "select1"
       ? `Season ${defaultSeason}`
       : isCurrentGroup
         ? (splitLeaderboardName(currentLeaderboard.name).season ??
@@ -106,7 +110,8 @@ export const LeaderboardCombobox: FC<{
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  const showSeasonHeadings = seasonGroups.length > 1;
+  // The combined picker is a plain list, its seasons would only repeat the item names
+  const showSeasonHeadings = !!group && seasonGroups.length > 1;
 
   // `keyPrefix` keeps values unique when the same leaderboard is rendered
   // twice (once under "Favorites", once under its season group), since cmdk

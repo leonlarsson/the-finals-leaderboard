@@ -20,7 +20,9 @@ import {
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;
-  type: "players" | "clubs";
+  type: "players" | "clubs" | "members";
+  /** localStorage key the chosen page size is saved under */
+  pageSizeStorageKey?: string;
   isLoading?: boolean;
   /** Bind the arrow keys to paging. Only one pagination per table should, or each press skips several pages. */
   hotkeys?: boolean;
@@ -29,7 +31,7 @@ interface DataTablePaginationProps<TData> {
 }
 
 // Typical totals, so the loading placeholders match the width of the real text
-const expectedRows = { players: 10_000, clubs: 4_000 };
+const expectedRows = { players: 10_000, clubs: 4_000, members: 50 };
 
 const skeletonTextClass =
   "inline-block animate-pulse select-none whitespace-nowrap bg-muted text-sm text-transparent";
@@ -40,6 +42,7 @@ export const DataTablePagination = <TData,>({
   isLoading = false,
   hotkeys = false,
   scrollTarget,
+  pageSizeStorageKey = "tfl-table-page-size",
 }: DataTablePaginationProps<TData>) => {
   useHotkeys(
     "ArrowLeft",
@@ -104,7 +107,7 @@ export const DataTablePagination = <TData,>({
         <Select
           value={`${table.getState().pagination.pageSize}`}
           onValueChange={(value) => {
-            localStorage.setItem("tfl-table-page-size", value);
+            localStorage.setItem(pageSizeStorageKey, value);
             table.setPageSize(Number(value));
           }}
         >

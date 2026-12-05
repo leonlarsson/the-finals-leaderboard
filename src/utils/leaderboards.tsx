@@ -14,6 +14,7 @@ export const leaderboards = {
       "clubsPanel",
       "leagueFilter",
       "statsPanelMovers",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -163,6 +164,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -312,6 +314,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -497,6 +500,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -664,6 +668,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -849,6 +854,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -1016,6 +1022,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -1165,6 +1172,7 @@ export const leaderboards = {
       "statsPanel",
       "clubsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
@@ -1292,7 +1300,11 @@ export const leaderboards = {
     enabled: true,
     name: "Season 4",
     nameShort: "S4",
-    features: ["statsPanel", "leagueFilter"] as LeaderboardFeature[],
+    features: [
+      "statsPanel",
+      "leagueFilter",
+      "rankedSeason",
+    ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s4/crossplay",
@@ -1347,7 +1359,11 @@ export const leaderboards = {
     enabled: true,
     name: "Season 3",
     nameShort: "S3",
-    features: ["statsPanel", "leagueFilter"] as LeaderboardFeature[],
+    features: [
+      "statsPanel",
+      "leagueFilter",
+      "rankedSeason",
+    ] as LeaderboardFeature[],
     fetchData: async () => {
       const res = await fetch(
         "https://api.the-finals-leaderboard.com/v1/leaderboard/s3/crossplay",
@@ -1424,6 +1440,7 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
       const res = await fetch(
@@ -1447,6 +1464,7 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
       const res = await fetch(
@@ -1470,6 +1488,7 @@ export const leaderboards = {
       "platformSelection",
       "statsPanel",
       "leagueFilter",
+      "rankedSeason",
     ] as LeaderboardFeature[],
     fetchData: async (platform) => {
       const res = await fetch(
