@@ -234,7 +234,7 @@ export const ClubSeasonRanksView = ({
             : table.getRowModel().rows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-col gap-2 border-b px-1 py-3"
+                  className="flex flex-col gap-2 border-b px-1 py-3 transition-colors hover:bg-foreground/[0.035]"
                 >
                   <MemberLink name={row.original.name} />
 
