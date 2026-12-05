@@ -133,45 +133,37 @@ const MobileNav = () => {
 
 // A skewed red plate, like the stickers on the show's set
 const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
-  <>
-    {/* On phones the plate becomes a strip of tape slapped across the name */}
-    {size === "md" && (
-      <span className="flex flex-col items-start sm:hidden">
-        <span className="tf-headline text-[27px] leading-none text-white">
-          The Finals
-        </span>
-
-        <span className="-mt-1 ml-6 -rotate-[4deg] bg-brand-red px-1.5 pb-[3px] pt-1 text-[10px] font-[850] uppercase italic leading-none tracking-[0.2em] text-white shadow-[2px_2px_0_rgb(0_0_0/0.55)]">
-          Leaderboard
-        </span>
-      </span>
-    )}
-
-    <WordmarkPlate size={size} />
-  </>
-);
-
-const WordmarkPlate = ({ size }: { size: "md" | "lg" }) => (
   <span
     className={cn(
-      "group/wm items-center gap-2",
-      size === "md" ? "hidden sm:flex" : "flex",
+      "group/wm flex items-center",
+      size === "lg" ? "gap-2" : "gap-1.5 sm:gap-2",
     )}
   >
     <span
       className={cn(
         "tf-headline leading-none text-white",
-        size === "lg" ? "text-[38px]" : "text-[30px]",
+        size === "lg"
+          ? "text-[38px]"
+          : "text-[22px] max-[360px]:text-[19px] sm:text-[30px]",
       )}
     >
       The Finals
     </span>
 
-    <span className="-skew-x-[14deg] bg-brand-red px-2 pb-[3px] pt-[5px] transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white">
+    <span
+      className={cn(
+        "-skew-x-[14deg] bg-brand-red transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white",
+        size === "lg"
+          ? "px-2 pb-[3px] pt-[5px]"
+          : "px-1.5 pb-[2px] pt-1 sm:px-2 sm:pb-[3px] sm:pt-[5px]",
+      )}
+    >
       <span
         className={cn(
           "block skew-x-[14deg] font-saira font-[850] uppercase italic leading-none tracking-[-0.02em] text-white transition-colors group-hover/wm:text-brand-red",
-          size === "lg" ? "text-[22px]" : "text-[17px]",
+          size === "lg"
+            ? "text-[22px]"
+            : "text-[12px] max-[360px]:text-[10.5px] sm:text-[17px]",
         )}
       >
         Leaderboard
@@ -229,7 +221,7 @@ function RootComponent() {
 
       <div className="flex min-h-screen flex-col">
         <header className="bg-ink text-white">
-          <div className="container flex h-16 items-stretch gap-8 max-sm:px-4">
+          <div className="container flex h-16 items-stretch gap-8 max-sm:gap-4 max-sm:px-4">
             <Link
               to="/"
               className="flex shrink-0 items-center"
