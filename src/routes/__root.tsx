@@ -133,36 +133,24 @@ const MobileNav = () => {
 
 // A skewed red plate, like the stickers on the show's set
 const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
-  <span
-    className={cn(
-      "group/wm flex items-center",
-      size === "lg" ? "gap-2" : "gap-1.5 sm:gap-2",
-    )}
-  >
+  <span className="group/wm flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
     <span
       className={cn(
         "tf-headline leading-none text-white",
         size === "lg"
-          ? "text-[38px]"
+          ? "text-[28px] sm:text-[38px]"
           : "text-[22px] max-[360px]:text-[19px] sm:text-[30px]",
       )}
     >
       The Finals
     </span>
 
-    <span
-      className={cn(
-        "-skew-x-[14deg] bg-brand-red transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white",
-        size === "lg"
-          ? "px-2 pb-[3px] pt-[5px]"
-          : "px-1.5 pb-[2px] pt-1 sm:px-2 sm:pb-[3px] sm:pt-[5px]",
-      )}
-    >
+    <span className="-skew-x-[14deg] bg-brand-red px-1.5 pb-[2px] pt-1 transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white sm:px-2 sm:pb-[3px] sm:pt-[5px]">
       <span
         className={cn(
           "block skew-x-[14deg] font-saira font-[850] uppercase italic leading-none tracking-[-0.02em] text-white transition-colors group-hover/wm:text-brand-red",
           size === "lg"
-            ? "text-[22px]"
+            ? "text-[15px] sm:text-[22px]"
             : "text-[12px] max-[360px]:text-[10.5px] sm:text-[17px]",
         )}
       >

@@ -2,6 +2,7 @@ import { SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export const SearchInput = ({
   initialValue,
@@ -16,6 +17,9 @@ export const SearchInput = ({
 }) => {
   const [inputValue, setInputValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Focusing on touch devices pops the keyboard over the page, so only do it with a mouse
+  const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)");
 
   useEffect(() => {
     setInputValue(initialValue);
@@ -34,7 +38,7 @@ export const SearchInput = ({
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
         maxLength={maxLength}
-        autoFocus
+        autoFocus={hasMouse}
       />
 
       <Button onClick={handleSubmit} className="h-12 px-4 sm:px-6">
