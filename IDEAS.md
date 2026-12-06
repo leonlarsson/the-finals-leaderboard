@@ -4,10 +4,6 @@ Things that could make the site better, roughly in priority order. None of them 
 
 ## Features
 
-### Link previews for players and clubs
-
-When a player or club link is pasted in Discord, X and similar, show a card image with the name, rank, league badge, rank score and club tag instead of the generic site preview. Render the images on the edge in the Cloudflare Worker and set the page's `og:image` and `twitter:image` per URL. Every shared link then advertises the site.
-
 ### "What do I need" on player pages
 
 Show the gap to the next league threshold, to the player one rank above, and to the Ruby cutoff, e.g. "1,240 RS to Ruby". The league thresholds are already worked out for the stats panel (`LeaderboardStatsPanel`).
@@ -22,7 +18,7 @@ Players appear on each past season's final leaderboard, so a strip of their best
 
 ### Season recap cards
 
-At the end of a season, a shareable "your Season N" card: final rank, peak league, club and percentile. Reuses the link preview image rendering.
+At the end of a season, a shareable "your Season N" card: final rank, peak league, club and percentile. Reuses the link preview card rendering in `worker/card.tsx`.
 
 ### Club rivals
 

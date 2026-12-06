@@ -1,6 +1,6 @@
 # THE FINALS Enhanced Leaderboard
 
-A fan-made leaderboard site for THE FINALS (Embark Studios). Live at https://the-finals-leaderboard.com, data from https://api.the-finals-leaderboard.com. Deployed as static assets on Cloudflare Workers (`wrangler.jsonc`, SPA fallback); every PR gets a Workers preview URL in a bot comment.
+A fan-made leaderboard site for THE FINALS (Embark Studios). Live at https://the-finals-leaderboard.com, data from https://api.the-finals-leaderboard.com. Deployed on Cloudflare Workers (`wrangler.jsonc`, Workers Paid plan): static assets with SPA fallback, plus a small Worker for link previews (see Architecture). Every PR gets a Workers preview URL in a bot comment.
 
 Planned features and design ideas, and what's been ruled out, are in `IDEAS.md`. Check it before suggesting new work, and update it when an idea ships or gets rejected.
 
@@ -10,10 +10,12 @@ Use `pnpm`, never npm, yarn or bun.
 
 - `pnpm install`
 - `pnpm dev`: Vite dev server
-- `pnpm run typecheck`: `tsc --noEmit` (CI runs this)
+- `pnpm run typecheck`: `tsc --noEmit` for the site and `tsc -p worker` for the Worker (CI runs this)
 - `pnpm exec biome check src`: format and import-order check without writing. `pnpm run biome` writes fixes (CI runs it too)
 - `pnpm run build`: typecheck plus production build into `dist/`
-- `pnpm preview`: serve `dist/`, the closest thing to production
+- `pnpm preview`: serve `dist/`, without the Worker
+- `pnpm run worker:dev`: build, then run the site and Worker together with `wrangler dev`, the closest thing to production
+- `pnpm run worker:types`: regenerate `worker/worker-configuration.d.ts` after changing `wrangler.jsonc`
 
 Run typecheck, Biome and build before saying anything is done.
 
@@ -40,6 +42,12 @@ Run typecheck, Biome and build before saying anything is done.
 - **Queries**: all use `staleTime: Infinity`. The data only changes when the user presses Refresh.
 - **Favorites**: kept in localStorage (`useFavorites`, `useClubFavorites`, `useLeaderboardFavorites`).
 - **Club page**: its components live in `src/components/club/*`. Official esports clubs have their full name on leaderboard rows (`officialClubName`), not in the club data; the page hides it when it equals the tag.
+- **Link preview Worker** (`worker/`): `run_worker_first` sends only `/players/*`, `/clubs/*` and `/og/*` to it; every other path goes straight to assets.
+  - `page.ts` serves `index.html` with the player's or club's title, description and `og:`/`twitter:` tags (HTMLRewriter). If the API fails or nothing is found, the static tags stay.
+  - `og.tsx` renders the 1200×630 card at `/og/player/<name>.png` and `/og/club/<tag>.png` with satori and resvg-wasm, cached for an hour. On failure it serves `og-image.png`.
+  - The page URL's `?lb=<site leaderboard id>` and `?show=` (players: `rank,league,score,club,platforms`; clubs: `rank,score,members`) carry over to the card. Without `lb` it's this season's ranked board, then the latest ranked season.
+  - It reuses `src/utils` (leaderboards, `playerApi`, `clubApi`) and has its own `worker/tsconfig.json` with Workers types, so shared code must typecheck in both.
+  - satori is pinned to 0.32.0: later versions load a HarfBuzz wasm through `import.meta.url`, which fails in Workers. Satori can't read woff2, so the card uses the static `@fontsource/saira` woff files. `glyphWidths` in `card.tsx` sizes text to fit.
 
 ## Design system (the 2026-12 redesign)
 
@@ -77,6 +85,7 @@ Biome formats, but it doesn't enforce these, so write them yourself:
 - **Spacing in JSX**: a blank line between sibling elements and `{...}` blocks. Inline text flow stays as it is.
 - **Comments**: only when something isn't obvious from the code (a hidden constraint or an API quirk). One line, no em dashes, no AI jargon, never restating the code.
 - **Enum-like values**: mostly const objects (`panels`, `platforms`). Ask before choosing between a const object and an `enum`.
+- **Type names**: prefix type aliases with `T` (`TPlayerCard`) and interfaces with `I` (`IClubRow`). This applies to new code; older types are renamed only when asked.
 
 ## Git and PRs
 
@@ -103,11 +112,12 @@ Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
      "version": "0.0.1",
      "configurations": [
        { "name": "vite", "runtimeExecutable": "pnpm", "runtimeArgs": ["exec", "vite", "--port", "5179", "--strictPort"], "port": 5179 },
-       { "name": "dist", "runtimeExecutable": "pnpm", "runtimeArgs": ["exec", "vite", "preview", "--port", "4179", "--strictPort"], "port": 4179 }
+       { "name": "dist", "runtimeExecutable": "pnpm", "runtimeArgs": ["exec", "vite", "preview", "--port", "4179", "--strictPort"], "port": 4179 },
+       { "name": "worker", "runtimeExecutable": "pnpm", "runtimeArgs": ["exec", "wrangler", "dev", "--port", "8787"], "port": 8787 }
      ]
    }
    ```
-2. Start it with `preview_start` (`vite` for the dev server; `dist` after `pnpm run build` for a production build). Stop it with `preview_stop` when finished.
+2. Start it with `preview_start` (`vite` for the dev server; `dist` after `pnpm run build` for a production build; `worker` after `pnpm run build` for the link preview Worker). Stop it with `preview_stop` when finished.
 3. Read pages with `read_page` / `get_page_text`, and take screenshots when the look matters.
 4. Check widths 320, 390, 768, 1024 and 1280 (`resize_window`) in both themes (the toggle sits in the header). Reset with the `desktop` preset afterwards.
 5. Look for horizontal overflow with `document.documentElement.scrollWidth` vs the viewport. To find the culprit, list elements whose `getBoundingClientRect().right` exceeds the width.
@@ -129,6 +139,8 @@ Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
 - `/compare` in players and clubs mode
 - `/favorites` empty and filled
 - a 404 URL
+
+**Link previews** (on `worker`): check the tags with `curl -s <url> | grep og:`, and save card PNGs to the scratchpad to look at them. Try a long or wide name (`mmmmmmmmmmmmm#0213`), an official and an unofficial club, `?lb=` and `?show=`, a player that doesn't exist, and an API failure (a temporary `throw`). On a PR, paste the preview URL into a link preview checker such as opengraph.xyz.
 
 Long names, empty states and loading states count too. Sweep every page proactively, not just the one you changed.
 
