@@ -31,7 +31,7 @@ export const StatTiles = ({ tiles }: { tiles: StatTile[] }) => (
           {tile.label}
         </span>
 
-        <span className="truncate text-3xl font-[850] italic leading-none tracking-[-0.04em]">
+        <span className="truncate pr-1 text-3xl font-[850] italic leading-none tracking-[-0.04em]">
           {tile.value}
         </span>
 

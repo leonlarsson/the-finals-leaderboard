@@ -3,13 +3,9 @@ import {
   ColumnDef,
   ColumnFiltersState,
   flexRender,
-  getCoreRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  RowData,
   SortingState,
-  useReactTable,
+  useTable,
 } from "@tanstack/react-table";
 import { Fragment, ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,24 +22,25 @@ import Loading from "../Loading";
 import ClubsDataTableToolbar from "./ClubsDataTableToolbar";
 import { ClubsMobileList } from "./ClubsMobileList";
 import { DataTablePagination } from "./DataTablePagination";
+import { DataTableFeatures, dataTableFeatures } from "./dataTableFeatures";
 
-interface DataTableProps<TData, TValue> {
+interface DataTableProps<TData extends RowData> {
   queryState: {
     isLoading: boolean;
     isRefetching: boolean;
   };
-  columns: ColumnDef<TData, TValue>[];
+  columns: ColumnDef<DataTableFeatures, TData>[];
   data: TData[];
   /** Name of the combined stat, shown under it in the phone layout. */
   valueLabel: string;
 }
 
-export function ClubsDataTable<TData, TValue>({
+export function ClubsDataTable<TData extends RowData>({
   queryState,
   columns,
   data,
   valueLabel,
-}: DataTableProps<TData, TValue>) {
+}: DataTableProps<TData>) {
   const { clubTag } = useSearch({
     from: "/",
     select: ({ clubTag }) => ({ clubTag }),
@@ -60,22 +57,19 @@ export function ClubsDataTable<TData, TValue>({
     { id: "clubTag", value: clubTag ?? "" },
   ]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
-    getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
     state: {
       sorting,
       columnFilters,
     },
     initialState: {
       pagination: {
+        pageIndex: 0,
         pageSize: Math.min(
           Number(localStorage.getItem("tfl-table-page-size")) || 10,
           100,
@@ -130,7 +124,7 @@ export function ClubsDataTable<TData, TValue>({
           <ClubsMobileList
             clubs={table.getRowModel().rows.map((row) => row.original as Club)}
             isLoading={queryState.isLoading}
-            skeletonRows={table.getState().pagination.pageSize}
+            skeletonRows={table.state.pagination.pageSize}
             valueLabel={valueLabel}
             emptyState={emptyState}
           />
@@ -162,7 +156,7 @@ export function ClubsDataTable<TData, TValue>({
                 table.getRowModel().rows.map((row) => (
                   <Fragment key={row.id}>
                     <TableRow>
-                      {row.getVisibleCells().map((cell) => (
+                      {row.getAllCells().map((cell) => (
                         <TableCell key={cell.id} className="p-3">
                           {flexRender(
                             cell.column.columnDef.cell,

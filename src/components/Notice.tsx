@@ -65,11 +65,11 @@ export const Notice = () => {
       <div className="container flex items-start gap-3 py-3 max-sm:px-4 sm:items-center sm:gap-4">
         <span
           className={cn(
-            "mt-px flex shrink-0 -skew-x-[14deg] items-center px-2 py-1 sm:mt-0",
+            "mt-px flex shrink-0 skew-x-[-14deg] items-center px-2 py-1 sm:mt-0",
             isWarning ? "bg-ink text-pip" : "bg-brand-red text-white",
           )}
         >
-          <span className="flex skew-x-[14deg] items-center gap-1.5 text-xs font-[850] uppercase italic leading-none">
+          <span className="flex skew-x-14 items-center gap-1.5 text-xs font-[850] uppercase italic leading-none">
             {isWarning ? (
               <TriangleAlertIcon className="size-3.5" strokeWidth={2.5} />
             ) : (

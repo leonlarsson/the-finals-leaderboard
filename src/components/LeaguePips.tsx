@@ -16,7 +16,7 @@ export const LeaguePips = ({ league }: { league: string }) => {
         <span
           key={i}
           className={cn(
-            "h-[5px] w-3 -skew-x-[20deg]",
+            "h-[5px] w-3 skew-x-[-20deg]",
             i < filled
               ? isTopLeague
                 ? "bg-brand-red"

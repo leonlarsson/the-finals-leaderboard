@@ -121,7 +121,7 @@ export const PastSeasonTile = ({
 
         <span
           className={cn(
-            "text-[28px] font-[850] italic leading-[0.8] tracking-[-0.05em]",
+            "text-[28px] font-[850] italic leading-[0.8] tracking-tighter",
             user.rank <= 3 && "text-brand-red",
           )}
         >
@@ -256,7 +256,7 @@ export const StatCard = ({
 
       {/* Rank + league badge */}
       <div className="flex items-end justify-between gap-2 px-3 pt-3">
-        <span className="text-[46px] font-[850] italic leading-[0.8] tracking-[-0.05em]">
+        <span className="text-[46px] font-[850] italic leading-[0.8] tracking-tighter">
           <span className="mr-1 text-[0.5em] not-italic text-muted-foreground">
             #
           </span>

@@ -55,7 +55,7 @@ export const PageWrapper = ({
       <div className="mt-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex min-w-0 flex-col gap-4">
           <h1
-            className="tf-headline break-words text-[clamp(2.5rem,5.5vw,4.75rem)]"
+            className="tf-headline wrap-break-word text-[clamp(2.5rem,5.5vw,4.75rem)]"
             style={
               fitTitleChars
                 ? {
@@ -68,7 +68,7 @@ export const PageWrapper = ({
             {title}
           </h1>
 
-          <div className="relative z-[1] min-h-5 text-sm text-white/85">
+          <div className="relative z-1 min-h-5 text-sm text-white/85">
             {meta}
           </div>
         </div>

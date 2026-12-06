@@ -307,7 +307,7 @@ const StandingTile = ({
 
         <span
           className={cn(
-            "text-[32px] font-[850] italic leading-[0.8] tracking-[-0.05em] sm:text-[40px]",
+            "text-[32px] font-[850] italic leading-[0.8] tracking-tighter sm:text-[40px]",
             standing.clubRank <= 3 && "text-brand-red",
           )}
         >

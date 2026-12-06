@@ -1,4 +1,3 @@
-import { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { AppBarChart } from "@/components/AppBarChart";
 import { BaseUser } from "@/types";
@@ -112,9 +111,7 @@ export const ClubsStatsPanel = ({
     <div className="flex flex-col gap-10">
       <ClubsDataTable
         queryState={{ isLoading, isRefetching }}
-        columns={
-          clubsDataTableColumns(leaderboardVersion) as ColumnDef<unknown>[]
-        }
+        columns={clubsDataTableColumns(leaderboardVersion)}
         data={tableData}
         valueLabel={leaderboardMetadata.barChartLabel}
       />

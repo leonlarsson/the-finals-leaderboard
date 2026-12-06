@@ -1,13 +1,14 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { Table } from "@tanstack/react-table";
+import { RowData } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { Input } from "../ui/input";
+import { DataTable } from "./dataTableFeatures";
 
-type Props<TData> = {
-  table: Table<TData>;
+type Props<TData extends RowData> = {
+  table: DataTable<TData>;
 };
 
-export default function <TData>({ table }: Props<TData>) {
+export default function <TData extends RowData>({ table }: Props<TData>) {
   const navigate = getRouteApi("/").useNavigate();
 
   const clubTagColumn = table.getColumn("clubTag")!;

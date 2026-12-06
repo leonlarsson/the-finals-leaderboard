@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { ChevronDown, ChevronUp, ExternalLink, Minus } from "lucide-react";
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -18,14 +18,18 @@ import {
   TooltipTrigger,
 } from "../ui/tooltip";
 import { DataTableColumnHeader } from "./DataTableColumnHeader";
+import { DataTableFeatures } from "./dataTableFeatures";
 
-const columnHelper = createColumnHelper<BaseUserWithExtras>();
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  BaseUserWithExtras
+>();
 
 export const leaderboardDataTableColumns = (
   leaderboardId: LeaderboardId,
   selectedPlatform: string | undefined,
 ) => {
-  return [
+  return columnHelper.columns([
     // Rank
     columnHelper.accessor("rank", {
       id: "rank",
@@ -403,7 +407,7 @@ export const leaderboardDataTableColumns = (
       ),
       cell: ({ getValue }) => (getValue() ?? 0).toLocaleString("en"),
     }),
-  ];
+  ]);
 };
 
 /** Columns for the given leaderboard, limited to the ones in its `tableColumns`. */
@@ -411,15 +415,12 @@ export const getLeaderboardTableColumns = (
   leaderboardId: LeaderboardId,
   selectedPlatform: string | undefined,
 ) =>
-  // https://github.com/TanStack/table/issues/4382#issuecomment-2081153305
-  (
-    leaderboardDataTableColumns(
-      leaderboardId,
-      selectedPlatform,
-    ) as ColumnDef<unknown>[]
-  ).filter((col) =>
-    // @ts-expect-error This does exist because I create it
-    leaderboards[leaderboardId].tableColumns.includes(col.id),
+  leaderboardDataTableColumns(leaderboardId, selectedPlatform).filter(
+    (col) =>
+      col.id &&
+      (leaderboards[leaderboardId].tableColumns as readonly string[]).includes(
+        col.id,
+      ),
   );
 
 const platformNamesInline = (user: BaseUser) => {

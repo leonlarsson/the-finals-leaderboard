@@ -1,7 +1,147 @@
-@import "./fonts.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "./fonts.css" layer(base);
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* For hover styles written as arbitrary variants */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
+}
+
+@theme {
+  --font-saira: "Saira", "Saira Fallback", sans-serif;
+
+  --color-brand-red: #d31f3c;
+  --color-brand-purple: #39015c;
+  --color-ink: #0c0a0e;
+  --color-up: hsl(var(--up));
+  --color-pip: #f5b400;
+
+  --color-neutral-50: #faf7f8;
+  --color-neutral-100: #f1ecee;
+  --color-neutral-200: #e3dbdf;
+  --color-neutral-300: #c9c0c7;
+  --color-neutral-400: #9f97a3;
+  --color-neutral-500: #7a727f;
+  --color-neutral-600: #5a535f;
+  --color-neutral-700: #3a3540;
+  --color-neutral-800: #2b2731;
+  --color-neutral-900: #201d24;
+  --color-neutral-950: #17151a;
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  /* v3's absolute line heights, so children with their own font size inherit the same line height as before */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: var(--radius);
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/* Components layer, so text size and leading utilities override these like they did in v3 */
+@layer components {
+  /* The show's headline type: heavy Saira, tight and uppercase */
+  .tf-headline {
+    font-family: "Saira Headline", "Saira Headline Fallback", sans-serif;
+    font-weight: 850;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+  }
+
+  .tf-title {
+    font-family: var(--font-saira);
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  /* Halftone dots that fade out toward the left, as on the game's key art */
+  .tf-halftone {
+    background-image: radial-gradient(
+      circle at center,
+      rgb(0 0 0 / 0.22) 1.4px,
+      transparent 1.6px
+    );
+    background-size: 9px 9px;
+    mask-image: linear-gradient(100deg, transparent 30%, black 95%);
+    /* Own layer so selecting text above it doesn't repaint the mask */
+    transform: translateZ(0);
+  }
+
+  /* Red selection would vanish on the red band */
+  .tf-band ::selection {
+    background-color: var(--color-ink);
+    color: #fff8f8;
+  }
+}
 
 body {
   overflow-y: scroll;
@@ -57,11 +197,20 @@ body {
 }
 
 @layer base {
-  * {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
     @apply border-border;
   }
   html {
     -webkit-font-smoothing: antialiased;
+  }
+  /* Tailwind v4 dropped the pointer cursor on buttons */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
   body {
     @apply bg-background font-saira text-foreground;
@@ -74,35 +223,5 @@ body {
   /* Recharts axis and label text */
   text {
     font-family: "Saira", "Saira Fallback", sans-serif !important;
-  }
-}
-
-@layer components {
-  /* The show's headline type: heavy Saira, tight and uppercase */
-  .tf-headline {
-    @apply font-[850] uppercase leading-[0.86] tracking-[-0.05em];
-    font-family: "Saira Headline", "Saira Headline Fallback", sans-serif;
-  }
-
-  .tf-title {
-    @apply font-saira font-extrabold uppercase leading-none tracking-[-0.03em];
-  }
-
-  /* Halftone dots that fade out toward the left, as on the game's key art */
-  .tf-halftone {
-    background-image: radial-gradient(
-      circle at center,
-      rgb(0 0 0 / 0.22) 1.4px,
-      transparent 1.6px
-    );
-    background-size: 9px 9px;
-    mask-image: linear-gradient(100deg, transparent 30%, black 95%);
-    /* Own layer so selecting text above it doesn't repaint the mask */
-    transform: translateZ(0);
-  }
-
-  /* Red selection would vanish on the red band */
-  .tf-band ::selection {
-    @apply bg-ink text-[#fff8f8];
   }
 }

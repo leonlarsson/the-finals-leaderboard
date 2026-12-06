@@ -1,3 +1,4 @@
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ClockIcon,
@@ -11,7 +12,6 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
 import { useTheme } from "@/components/ThemeProvider";
 import {
@@ -49,10 +49,7 @@ export const CommandPalette = ({
   const { isLeaderboardFavorite, toggleLeaderboardFavorite } =
     useLeaderboardFavorites();
 
-  useHotkeys("mod+k", (e) => {
-    e.preventDefault();
-    onOpenChange(!open);
-  });
+  useHotkey("Mod+K", () => onOpenChange(!open));
 
   const close = () => {
     onOpenChange(false);

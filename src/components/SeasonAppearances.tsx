@@ -136,14 +136,14 @@ export const ResultCardShell = ({
 }) => (
   <article className="group/card border bg-card">
     <div className="flex min-h-20 items-stretch border-b">
-      <div className="flex w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 border-r bg-muted/40 px-1 py-3 sm:w-24">
+      <div className="flex w-19 shrink-0 flex-col items-center justify-center gap-1 border-r bg-muted/40 px-1 py-3 sm:w-24">
         <span className="text-[10px] font-bold uppercase leading-none tracking-wide text-muted-foreground">
           Best
         </span>
 
         <span
           className={cn(
-            "max-w-full truncate font-[850] italic leading-none tracking-[-0.04em]",
+            "max-w-full truncate pr-1 font-[850] italic tracking-[-0.04em]",
             bestRank === Infinity
               ? "text-2xl text-muted-foreground"
               : bestRank >= 1000

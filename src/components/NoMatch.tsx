@@ -16,7 +16,7 @@ export const NoMatch = ({
         {eyebrow}
       </span>
 
-      <p className="tf-headline text-balance break-words text-4xl md:text-5xl">
+      <p className="tf-headline text-balance wrap-break-word text-4xl md:text-5xl">
         {title}
       </p>
     </div>

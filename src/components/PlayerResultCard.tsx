@@ -60,7 +60,7 @@ export const PlayerResultCard = ({
           >
             <span
               className={cn(
-                "tf-title min-w-0 normal-case [overflow-wrap:anywhere] sm:text-xl",
+                "tf-title min-w-0 normal-case wrap-anywhere sm:text-xl",
                 base.length > 12 ? "text-base" : "text-lg",
               )}
             >
@@ -85,7 +85,10 @@ export const PlayerResultCard = ({
                       ? `${player.officialClubName}, view club page`
                       : "View club page"
                   }
-                  className={`${clubBadgeClass(!!player.officialClubName)} px-1.5 py-[3px] text-xs font-bold leading-none`}
+                  className={cn(
+                    clubBadgeClass(!!player.officialClubName),
+                    "px-1.5 py-[3px] text-xs font-bold leading-none",
+                  )}
                 >
                   {player.clubTag}
                 </Link>
