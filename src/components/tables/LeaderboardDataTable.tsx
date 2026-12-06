@@ -3,13 +3,9 @@ import {
   ColumnDef,
   ColumnFiltersState,
   flexRender,
-  getCoreRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  RowData,
   SortingState,
-  useReactTable,
+  useTable,
 } from "@tanstack/react-table";
 import { Fragment, ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,19 +21,20 @@ import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { DataTablePagination } from "./DataTablePagination";
+import { DataTableFeatures, dataTableFeatures } from "./dataTableFeatures";
 import { LeaderboardDataTableToolbar } from "./LeaderboardDataTableToolbar";
 import { LeaderboardMobileList } from "./LeaderboardMobileList";
 
 /** Lists up to this many rows fit on the default page, so they don't need pagination */
 export const SHORT_LIST_ROWS = 10;
 
-interface LeaderboatdDataTableProps<TData, TValue> {
+interface LeaderboatdDataTableProps<TData extends RowData> {
   leaderboardId: LeaderboardId;
   queryState: {
     isLoading: boolean;
     isRefetching: boolean;
   };
-  columns: ColumnDef<TData, TValue>[];
+  columns: ColumnDef<DataTableFeatures, TData>[];
   data: TData[];
   initialNameFilter?: string;
   initialLeagues?: string[];
@@ -51,7 +48,7 @@ interface LeaderboatdDataTableProps<TData, TValue> {
   paginationType?: "players" | "members";
 }
 
-export function LeaderboardDataTable<TData, TValue>({
+export function LeaderboardDataTable<TData extends RowData>({
   leaderboardId,
   queryState,
   columns,
@@ -62,7 +59,7 @@ export function LeaderboardDataTable<TData, TValue>({
   hidePaginationIfSinglePage = false,
   pageSizeStorageKey = "tfl-table-page-size",
   paginationType = "players",
-}: LeaderboatdDataTableProps<TData, TValue>) {
+}: LeaderboatdDataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([
     {
       id: "rank",
@@ -77,22 +74,19 @@ export function LeaderboardDataTable<TData, TValue>({
       : []),
   ]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
-    getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
     state: {
       sorting,
       columnFilters,
     },
     initialState: {
       pagination: {
+        pageIndex: 0,
         pageSize: Math.min(
           Number(localStorage.getItem(pageSizeStorageKey)) || 10,
           100,
@@ -108,11 +102,9 @@ export function LeaderboardDataTable<TData, TValue>({
   const rawNameFilter =
     (table.getColumn("name")?.getFilterValue() as string) ?? "";
   const clubFilter = rawNameFilter.match(/^clubTag:(.*)$/)?.[1];
-  const isFiltered = table
-    .getState()
-    .columnFilters.some(({ value }) =>
-      Array.isArray(value) ? value.length > 0 : !!value,
-    );
+  const isFiltered = table.state.columnFilters.some(({ value }) =>
+    Array.isArray(value) ? value.length > 0 : !!value,
+  );
 
   const clearFilters = () => {
     table.resetColumnFilters(true);
@@ -178,7 +170,7 @@ export function LeaderboardDataTable<TData, TValue>({
               .getRowModel()
               .rows.map((row) => row.original as BaseUserWithExtras)}
             isLoading={queryState.isLoading}
-            skeletonRows={table.getState().pagination.pageSize}
+            skeletonRows={table.state.pagination.pageSize}
             emptyState={emptyState}
           />
         </div>
@@ -210,10 +202,10 @@ export function LeaderboardDataTable<TData, TValue>({
             <TableBody>
               {queryState.isLoading ? (
                 Array.from({
-                  length: table.getState().pagination.pageSize,
+                  length: table.state.pagination.pageSize,
                 }).map((_, i) => (
                   <TableRow key={i} className="animate-pulse">
-                    {table.getVisibleLeafColumns().map((column) => (
+                    {table.getAllLeafColumns().map((column) => (
                       <TableCell key={column.id} className="p-3">
                         <SkeletonCell columnId={column.id} />
                       </TableCell>
@@ -224,7 +216,7 @@ export function LeaderboardDataTable<TData, TValue>({
                 table.getRowModel().rows.map((row) => (
                   <Fragment key={row.id}>
                     <TableRow>
-                      {row.getVisibleCells().map((cell) => (
+                      {row.getAllCells().map((cell) => (
                         <TableCell key={cell.id} className="p-3">
                           {flexRender(
                             cell.column.columnDef.cell,

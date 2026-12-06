@@ -42,7 +42,7 @@ export const ClubTileBody = ({
 
     <span
       className={cn(
-        "truncate pr-1 text-[28px] font-[850] italic leading-none tracking-[-0.04em] sm:text-3xl",
+        "truncate pr-1 text-[28px] font-[850] italic leading-none tracking-[-0.04em] sm:text-3xl sm:leading-9",
         valueClassName,
       )}
     >

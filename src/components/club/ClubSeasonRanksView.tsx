@@ -2,11 +2,8 @@ import { Link } from "@tanstack/react-router";
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
   SortingState,
-  useReactTable,
+  useTable,
 } from "@tanstack/react-table";
 import { TrophyIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -14,6 +11,10 @@ import { ErrorState } from "@/components/ErrorState";
 import LeagueImage from "@/components/LeagueImage";
 import { DataTableColumnHeader } from "@/components/tables/DataTableColumnHeader";
 import { DataTablePagination } from "@/components/tables/DataTablePagination";
+import {
+  DataTableFeatures,
+  dataTableFeatures,
+} from "@/components/tables/dataTableFeatures";
 import { SHORT_LIST_ROWS } from "@/components/tables/LeaderboardDataTable";
 import {
   Table,
@@ -41,7 +42,7 @@ type SeasonRow = {
   entries: Map<LeaderboardId, BaseUserWithExtras>;
 };
 
-const columnHelper = createColumnHelper<SeasonRow>();
+const columnHelper = createColumnHelper<DataTableFeatures, SeasonRow>();
 
 const hasLeagues = (id: LeaderboardId) =>
   leaderboards[id].features.includes("leagueFilter");
@@ -89,56 +90,57 @@ export const ClubSeasonRanksView = ({
   }, [seasonLbIds, data]);
 
   const columns = useMemo(
-    () => [
-      columnHelper.accessor("name", {
-        id: "name",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Member" />
-        ),
-        cell: ({ getValue }) => <MemberLink name={getValue()} />,
-      }),
-      ...seasonLbIds.map((id) =>
-        columnHelper.accessor((row) => row.entries.get(id)?.rank, {
-          id,
-          sortUndefined: "last",
+    () =>
+      columnHelper.columns([
+        columnHelper.accessor("name", {
+          id: "name",
           header: ({ column }) => (
-            <DataTableColumnHeader
-              column={column}
-              title={stripSeasonPrefix(leaderboards[id].name, currentSeason)}
-              className="whitespace-nowrap"
-            />
+            <DataTableColumnHeader column={column} title="Member" />
           ),
-          cell: ({ row }) => {
-            const user = row.original.entries.get(id);
-
-            return (
-              <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap">
-                {hasLeagues(id) && (
-                  <span className="inline-flex w-7 justify-center">
-                    {user?.league && (
-                      <LeagueImage league={user.league} size={28} />
-                    )}
-                  </span>
-                )}
-
-                {user ? (
-                  <span
-                    className={cn(
-                      "font-semibold tabular-nums",
-                      user.rank <= 3 && "text-brand-red",
-                    )}
-                  >
-                    #{user.rank.toLocaleString("en")}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground/60">–</span>
-                )}
-              </span>
-            );
-          },
+          cell: ({ getValue }) => <MemberLink name={getValue()} />,
         }),
-      ),
-    ],
+        ...seasonLbIds.map((id) =>
+          columnHelper.accessor((row) => row.entries.get(id)?.rank, {
+            id,
+            sortUndefined: "last",
+            header: ({ column }) => (
+              <DataTableColumnHeader
+                column={column}
+                title={stripSeasonPrefix(leaderboards[id].name, currentSeason)}
+                className="whitespace-nowrap"
+              />
+            ),
+            cell: ({ row }) => {
+              const user = row.original.entries.get(id);
+
+              return (
+                <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap">
+                  {hasLeagues(id) && (
+                    <span className="inline-flex w-7 justify-center">
+                      {user?.league && (
+                        <LeagueImage league={user.league} size={28} />
+                      )}
+                    </span>
+                  )}
+
+                  {user ? (
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        user.rank <= 3 && "text-brand-red",
+                      )}
+                    >
+                      #{user.rank.toLocaleString("en")}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground/60">–</span>
+                  )}
+                </span>
+              );
+            },
+          }),
+        ),
+      ]),
     [seasonLbIds],
   );
 
@@ -151,17 +153,16 @@ export const ClubSeasonRanksView = ({
     return sortId ? [{ id: sortId, desc: false }] : [];
   });
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data: rows,
     columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
-    getSortedRowModel: getSortedRowModel(),
     autoResetPageIndex: false,
     state: { sorting },
     initialState: {
       pagination: {
+        pageIndex: 0,
         pageSize: Math.min(
           Number(localStorage.getItem(CLUB_MEMBERS_PAGE_SIZE_KEY)) || 10,
           100,
@@ -320,7 +321,7 @@ export const ClubSeasonRanksView = ({
                   ))
                 : table.getRowModel().rows.map((row) => (
                     <TableRow key={row.id} className="group">
-                      {row.getVisibleCells().map((cell) => (
+                      {row.getAllCells().map((cell) => (
                         <TableCell
                           key={cell.id}
                           // Opaque hover color, so the sticky cell still covers the cells scrolled under it

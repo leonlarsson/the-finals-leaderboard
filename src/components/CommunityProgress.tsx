@@ -22,7 +22,7 @@ const CommunityProgress = ({ eventData }: Props) => {
     initialData: { goal: eventData?.initialGoal ?? 0, current: 0 },
   });
 
-  if (!eventData || isError) return null;
+  if (!eventData || !data || isError) return null;
 
   return (
     <div className="border-t border-white/10 bg-ink text-white">

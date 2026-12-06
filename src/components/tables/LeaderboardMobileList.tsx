@@ -208,7 +208,7 @@ export const LeaderboardMobileList = ({
         return (
           <li
             key={user.name}
-            className="relative flex min-h-[68px] items-center gap-3 border-b px-1 py-2.5 transition-colors hover:bg-foreground/[0.035] has-[a:active]:bg-foreground/[0.05] max-[360px]:gap-2"
+            className="relative flex min-h-[68px] items-center gap-3 border-b px-1 py-2.5 transition-colors hover:bg-foreground/[0.035] has-[a:active]:bg-foreground/5 max-[360px]:gap-2"
           >
             <div className="flex w-12 shrink-0 flex-col items-start gap-1">
               <span

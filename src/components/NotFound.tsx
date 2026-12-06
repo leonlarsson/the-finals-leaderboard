@@ -20,9 +20,7 @@ export const NotFound = () => {
     <PageWrapper
       title="Page not found"
       meta={
-        <span className="[overflow-wrap:anywhere]">
-          There's no page at {pathname}.
-        </span>
+        <span className="wrap-anywhere">There's no page at {pathname}.</span>
       }
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

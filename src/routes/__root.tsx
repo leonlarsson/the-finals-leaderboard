@@ -119,7 +119,7 @@ const MobileNav = () => {
     <nav
       ref={ref}
       onScroll={updateFade}
-      className="flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 [mask-image:linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%_-_var(--fade-end,0px)),transparent)] [scrollbar-width:none] sm:justify-start sm:px-5 lg:hidden [&::-webkit-scrollbar]:hidden"
+      className="flex h-11 items-stretch justify-between overflow-x-auto border-t border-white/10 px-1.5 mask-[linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%-var(--fade-end,0px)),transparent)] scrollbar-none sm:justify-start sm:px-5 lg:hidden [&::-webkit-scrollbar]:hidden"
     >
       <NavItems />
     </nav>
@@ -131,7 +131,7 @@ const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
   <span className="group/wm flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
     <span
       className={cn(
-        "tf-headline leading-none text-white",
+        "tf-headline text-white",
         size === "lg"
           ? "text-[28px] sm:text-[38px]"
           : "text-[22px] max-[360px]:text-[19px] sm:text-[30px]",
@@ -140,10 +140,10 @@ const Wordmark = ({ size = "md" }: { size?: "md" | "lg" }) => (
       The Finals
     </span>
 
-    <span className="-skew-x-[14deg] bg-brand-red px-1.5 pb-[2px] pt-1 transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white sm:px-2 sm:pb-[3px] sm:pt-[5px]">
+    <span className="skew-x-[-14deg] bg-brand-red px-1.5 pb-[2px] pt-1 transition-[transform,background-color] duration-200 group-hover/wm:-translate-y-0.5 group-hover/wm:bg-white sm:px-2 sm:pb-[3px] sm:pt-[5px]">
       <span
         className={cn(
-          "block skew-x-[14deg] font-saira font-[850] uppercase italic leading-none tracking-[-0.02em] text-white transition-colors group-hover/wm:text-brand-red",
+          "block skew-x-14 font-saira font-[850] uppercase italic tracking-[-0.02em] text-white transition-colors group-hover/wm:text-brand-red",
           size === "lg"
             ? "text-[15px] sm:text-[22px]"
             : "text-[12px] max-[360px]:text-[10.5px] sm:text-[17px]",

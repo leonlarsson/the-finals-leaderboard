@@ -98,11 +98,11 @@ export const Podium = ({
               )}
             >
               <span className="flex h-full items-center justify-center text-[10px] font-bold uppercase italic">
-                <span className="text-[26px] font-[850] not-italic leading-none tracking-[-0.05em]">
+                <span className="text-[26px] font-[850] not-italic leading-none tracking-tighter">
                   {i + 1}
                 </span>
 
-                <span className="mb-2.5 ml-0.5 text-[--sub]">
+                <span className="mb-2.5 ml-0.5 text-(--sub)">
                   {ordinal[i].slice(1)}
                 </span>
               </span>
@@ -110,7 +110,7 @@ export const Podium = ({
               <span className="min-w-0">
                 <span className="flex items-baseline gap-1.5 truncate">
                   {user.clubTag && (
-                    <span className="shrink-0 text-xs font-semibold text-[--sub]">
+                    <span className="shrink-0 text-xs font-semibold text-(--sub)">
                       [{user.clubTag}]
                     </span>
                   )}
@@ -121,7 +121,7 @@ export const Podium = ({
                 </span>
               </span>
 
-              <span className="whitespace-nowrap text-sm font-medium leading-none text-[--sub]">
+              <span className="whitespace-nowrap text-sm font-medium leading-none text-(--sub)">
                 {stat}
               </span>
 

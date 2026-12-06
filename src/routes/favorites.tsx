@@ -201,7 +201,7 @@ function RouteComponent() {
                 className="flex flex-col gap-3 border bg-card p-5"
               >
                 <div className="flex items-start justify-between">
-                  <span className="text-5xl font-[850] italic leading-none tracking-[-0.05em] text-brand-red">
+                  <span className="text-5xl font-[850] italic leading-none tracking-tighter text-brand-red">
                     {card.step}
                   </span>
 

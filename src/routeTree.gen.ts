@@ -8,118 +8,50 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-// Import Routes
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as CompareRouteImport } from './routes/compare'
+import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as ClubsIndexRouteImport } from './routes/clubs.index'
+import { Route as ClubsClubTagRouteImport } from './routes/clubs.$clubTag'
+import { Route as PlayersIndexRouteImport } from './routes/players.index'
+import { Route as PlayersPlayerNameRouteImport } from './routes/players.$playerName'
 
-import { Route as rootRoute } from './routes/__root'
-import { Route as FavoritesImport } from './routes/favorites'
-import { Route as CompareImport } from './routes/compare'
-import { Route as IndexImport } from './routes/index'
-import { Route as PlayersIndexImport } from './routes/players.index'
-import { Route as ClubsIndexImport } from './routes/clubs.index'
-import { Route as PlayersPlayerNameImport } from './routes/players.$playerName'
-import { Route as ClubsClubTagImport } from './routes/clubs.$clubTag'
-
-// Create/Update Routes
-
-const FavoritesRoute = FavoritesImport.update({
-  id: '/favorites',
-  path: '/favorites',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const CompareRoute = CompareImport.update({
-  id: '/compare',
-  path: '/compare',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const IndexRoute = IndexImport.update({
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const PlayersIndexRoute = PlayersIndexImport.update({
-  id: '/players/',
-  path: '/players/',
-  getParentRoute: () => rootRoute,
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const ClubsIndexRoute = ClubsIndexImport.update({
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubsIndexRoute = ClubsIndexRouteImport.update({
   id: '/clubs/',
   path: '/clubs/',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const PlayersPlayerNameRoute = PlayersPlayerNameImport.update({
-  id: '/players/$playerName',
-  path: '/players/$playerName',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const ClubsClubTagRoute = ClubsClubTagImport.update({
+const ClubsClubTagRoute = ClubsClubTagRouteImport.update({
   id: '/clubs/$clubTag',
   path: '/clubs/$clubTag',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-// Populate the FileRoutesByPath interface
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexImport
-      parentRoute: typeof rootRoute
-    }
-    '/compare': {
-      id: '/compare'
-      path: '/compare'
-      fullPath: '/compare'
-      preLoaderRoute: typeof CompareImport
-      parentRoute: typeof rootRoute
-    }
-    '/favorites': {
-      id: '/favorites'
-      path: '/favorites'
-      fullPath: '/favorites'
-      preLoaderRoute: typeof FavoritesImport
-      parentRoute: typeof rootRoute
-    }
-    '/clubs/$clubTag': {
-      id: '/clubs/$clubTag'
-      path: '/clubs/$clubTag'
-      fullPath: '/clubs/$clubTag'
-      preLoaderRoute: typeof ClubsClubTagImport
-      parentRoute: typeof rootRoute
-    }
-    '/players/$playerName': {
-      id: '/players/$playerName'
-      path: '/players/$playerName'
-      fullPath: '/players/$playerName'
-      preLoaderRoute: typeof PlayersPlayerNameImport
-      parentRoute: typeof rootRoute
-    }
-    '/clubs/': {
-      id: '/clubs/'
-      path: '/clubs'
-      fullPath: '/clubs'
-      preLoaderRoute: typeof ClubsIndexImport
-      parentRoute: typeof rootRoute
-    }
-    '/players/': {
-      id: '/players/'
-      path: '/players'
-      fullPath: '/players'
-      preLoaderRoute: typeof PlayersIndexImport
-      parentRoute: typeof rootRoute
-    }
-  }
-}
-
-// Create and export the route tree
+const PlayersIndexRoute = PlayersIndexRouteImport.update({
+  id: '/players/',
+  path: '/players/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayersPlayerNameRoute = PlayersPlayerNameRouteImport.update({
+  id: '/players/$playerName',
+  path: '/players/$playerName',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -127,10 +59,9 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/clubs/$clubTag': typeof ClubsClubTagRoute
   '/players/$playerName': typeof PlayersPlayerNameRoute
-  '/clubs': typeof ClubsIndexRoute
-  '/players': typeof PlayersIndexRoute
+  '/clubs/': typeof ClubsIndexRoute
+  '/players/': typeof PlayersIndexRoute
 }
-
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/compare': typeof CompareRoute
@@ -140,9 +71,8 @@ export interface FileRoutesByTo {
   '/clubs': typeof ClubsIndexRoute
   '/players': typeof PlayersIndexRoute
 }
-
 export interface FileRoutesById {
-  __root__: typeof rootRoute
+  __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/compare': typeof CompareRoute
   '/favorites': typeof FavoritesRoute
@@ -151,7 +81,6 @@ export interface FileRoutesById {
   '/clubs/': typeof ClubsIndexRoute
   '/players/': typeof PlayersIndexRoute
 }
-
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
@@ -160,8 +89,8 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/clubs/$clubTag'
     | '/players/$playerName'
-    | '/clubs'
-    | '/players'
+    | '/clubs/'
+    | '/players/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -182,7 +111,6 @@ export interface FileRouteTypes {
     | '/players/'
   fileRoutesById: FileRoutesById
 }
-
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompareRoute: typeof CompareRoute
@@ -191,6 +119,60 @@ export interface RootRouteChildren {
   PlayersPlayerNameRoute: typeof PlayersPlayerNameRoute
   ClubsIndexRoute: typeof ClubsIndexRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favorites': {
+      id: '/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubs/': {
+      id: '/clubs/'
+      path: '/clubs'
+      fullPath: '/clubs/'
+      preLoaderRoute: typeof ClubsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubs/$clubTag': {
+      id: '/clubs/$clubTag'
+      path: '/clubs/$clubTag'
+      fullPath: '/clubs/$clubTag'
+      preLoaderRoute: typeof ClubsClubTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/players/': {
+      id: '/players/'
+      path: '/players'
+      fullPath: '/players/'
+      preLoaderRoute: typeof PlayersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/players/$playerName': {
+      id: '/players/$playerName'
+      path: '/players/$playerName'
+      fullPath: '/players/$playerName'
+      preLoaderRoute: typeof PlayersPlayerNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
 }
 
 const rootRouteChildren: RootRouteChildren = {
@@ -202,47 +184,6 @@ const rootRouteChildren: RootRouteChildren = {
   ClubsIndexRoute: ClubsIndexRoute,
   PlayersIndexRoute: PlayersIndexRoute,
 }
-
-export const routeTree = rootRoute
+export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-/* ROUTE_MANIFEST_START
-{
-  "routes": {
-    "__root__": {
-      "filePath": "__root.tsx",
-      "children": [
-        "/",
-        "/compare",
-        "/favorites",
-        "/clubs/$clubTag",
-        "/players/$playerName",
-        "/clubs/",
-        "/players/"
-      ]
-    },
-    "/": {
-      "filePath": "index.tsx"
-    },
-    "/compare": {
-      "filePath": "compare.tsx"
-    },
-    "/favorites": {
-      "filePath": "favorites.tsx"
-    },
-    "/clubs/$clubTag": {
-      "filePath": "clubs.$clubTag.tsx"
-    },
-    "/players/$playerName": {
-      "filePath": "players.$playerName.tsx"
-    },
-    "/clubs/": {
-      "filePath": "clubs.index.tsx"
-    },
-    "/players/": {
-      "filePath": "players.index.tsx"
-    }
-  }
-}
-ROUTE_MANIFEST_END */

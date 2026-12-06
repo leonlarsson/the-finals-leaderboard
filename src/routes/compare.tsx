@@ -742,7 +742,7 @@ const PlayerNameChip = ({
             alignEnd && "items-end",
           )}
         >
-          <span className="max-w-full [overflow-wrap:anywhere]">{base}</span>
+          <span className="max-w-full wrap-anywhere">{base}</span>
 
           {tag && (
             <span className="text-xs text-neutral-400 sm:text-base">
@@ -782,7 +782,7 @@ const ClubNameChip = ({
       >
         <UsersRoundIcon className="hidden size-4 shrink-0 text-neutral-400 sm:block" />
 
-        <span className="[overflow-wrap:anywhere]">[{clubTag}]</span>
+        <span className="wrap-anywhere">[{clubTag}]</span>
       </Link>
 
       {notFound && <span className="text-xs text-red-500">Club not found</span>}
@@ -817,7 +817,7 @@ const ClubComparisonRow = ({
         <ClubStat entry={entry1} lb={lb} win={w === 0} />
       </td>
 
-      <td className="px-1 py-3 text-center max-sm:max-w-[6.5rem] sm:px-4">
+      <td className="px-1 py-3 text-center max-sm:max-w-26 sm:px-4">
         {lb ? (
           <Link
             to="/"
@@ -925,7 +925,7 @@ const ComparisonRow = ({
         <PlayerStat user={u1} lb={lb} win={w === 0} />
       </td>
 
-      <td className="px-1 py-3 text-center max-sm:max-w-[6.5rem] sm:px-4">
+      <td className="px-1 py-3 text-center max-sm:max-w-26 sm:px-4">
         <Link
           to="/"
           search={{ lb: lb.id as LeaderboardId, panel: panels.LEADERBOARD }}
@@ -1091,7 +1091,7 @@ const Tally = ({
 
   return (
     <div className={cn(tallyPlacement, "flex flex-col items-center gap-1")}>
-      <span className="flex items-center gap-2 text-3xl font-[850] italic leading-none tracking-[-0.05em] sm:text-4xl">
+      <span className="flex items-center gap-2 text-3xl font-[850] italic leading-none tracking-tighter sm:text-4xl">
         <span className={cn(wins[0] > wins[1] && "text-brand-red")}>
           {wins[0]}
         </span>
@@ -1113,7 +1113,7 @@ const Tally = ({
 const BigRank = ({ rank, win }: { rank: number; win: boolean }) => (
   <span
     className={cn(
-      "text-[28px] font-[850] italic leading-none tracking-[-0.05em]",
+      "text-[28px] font-[850] italic leading-none tracking-tighter",
       win && "text-brand-red",
     )}
   >

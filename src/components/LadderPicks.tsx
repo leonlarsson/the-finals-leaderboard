@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import LeagueImage from "@/components/LeagueImage";
 import { useCurrentStandings } from "@/hooks/useCurrentStandings";
+import { cn } from "@/lib/utils";
 import { clubBadgeClass } from "@/utils/clubBadge";
 import { defaultLeaderboard } from "@/utils/leaderboards";
 
@@ -86,7 +87,10 @@ export const LadderPicks = ({ mode }: { mode: "players" | "clubs" }) => {
                   >
                     <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                       <span
-                        className={`${clubBadgeClass(!!officialClubName)} max-w-full truncate px-1.5 py-0.5 text-sm font-bold leading-none`}
+                        className={cn(
+                          clubBadgeClass(!!officialClubName),
+                          "max-w-full truncate px-1.5 py-0.5 text-sm font-bold leading-none",
+                        )}
                       >
                         {club.clubTag}
                       </span>

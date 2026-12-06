@@ -1,6 +1,7 @@
 // Borrowed from https://ui.shadcn.com/docs/components/data-table#pagination-1
 
-import { Table } from "@tanstack/react-table";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { RowData } from "@tanstack/react-table";
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,7 +9,6 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import { RefObject } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { Button } from "../ui/button";
 import {
   Select,
@@ -17,9 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { DataTable } from "./dataTableFeatures";
 
-interface DataTablePaginationProps<TData> {
-  table: Table<TData>;
+interface DataTablePaginationProps<TData extends RowData> {
+  table: DataTable<TData>;
   type: "players" | "clubs" | "members";
   /** localStorage key the chosen page size is saved under */
   pageSizeStorageKey?: string;
@@ -36,7 +37,7 @@ const expectedRows = { players: 10_000, clubs: 4_000, members: 50 };
 const skeletonTextClass =
   "inline-block animate-pulse select-none whitespace-nowrap bg-muted text-sm text-transparent";
 
-export const DataTablePagination = <TData,>({
+export const DataTablePagination = <TData extends RowData>({
   table,
   type,
   isLoading = false,
@@ -44,20 +45,21 @@ export const DataTablePagination = <TData,>({
   scrollTarget,
   pageSizeStorageKey = "tfl-table-page-size",
 }: DataTablePaginationProps<TData>) => {
-  useHotkeys(
-    "ArrowLeft",
+  // A null hotkey registers nothing, so the second pagination doesn't claim the keys too
+  useHotkey(
+    hotkeys ? "ArrowLeft" : null,
     () => {
       if (table.getCanPreviousPage()) table.previousPage();
     },
-    { enableOnFormTags: false, enabled: hotkeys },
+    { preventDefault: false },
   );
 
-  useHotkeys(
-    "ArrowRight",
+  useHotkey(
+    hotkeys ? "ArrowRight" : null,
     () => {
       if (table.getCanNextPage()) table.nextPage();
     },
-    { enableOnFormTags: false, enabled: hotkeys },
+    { preventDefault: false },
   );
 
   const goToPage = (pageIndex: number) => {
@@ -73,7 +75,7 @@ export const DataTablePagination = <TData,>({
   const totalRows = table.getCoreRowModel().rows.length;
   const filteredRows = table.getFilteredRowModel().rows.length;
   const pageCount = table.getPageCount();
-  const pageSize = table.getState().pagination.pageSize;
+  const pageSize = table.state.pagination.pageSize;
   const expectedPages = Math.ceil(expectedRows[type] / pageSize);
 
   return (
@@ -105,7 +107,7 @@ export const DataTablePagination = <TData,>({
         <p className="text-sm font-medium">Rows per page</p>
 
         <Select
-          value={`${table.getState().pagination.pageSize}`}
+          value={`${table.state.pagination.pageSize}`}
           onValueChange={(value) => {
             localStorage.setItem(pageSizeStorageKey, value);
             table.setPageSize(Number(value));
@@ -115,7 +117,7 @@ export const DataTablePagination = <TData,>({
             className="h-8 w-[70px] max-sm:h-10 max-sm:w-20"
             aria-label="Rows per page"
           >
-            <SelectValue placeholder={table.getState().pagination.pageSize} />
+            <SelectValue placeholder={table.state.pagination.pageSize} />
           </SelectTrigger>
 
           <SelectContent side="top" className="font-saira">
@@ -138,7 +140,7 @@ export const DataTablePagination = <TData,>({
           ) : (
             <div className="flex items-center justify-center whitespace-nowrap text-sm font-medium">
               <span className="max-[380px]:hidden">Page&nbsp;</span>
-              {table.getState().pagination.pageIndex + 1} of {pageCount}
+              {table.state.pagination.pageIndex + 1} of {pageCount}
             </div>
           )}
 
@@ -158,9 +160,7 @@ export const DataTablePagination = <TData,>({
             <Button
               variant="outline"
               className="size-8 p-0 max-sm:size-10"
-              onClick={() =>
-                goToPage(table.getState().pagination.pageIndex - 1)
-              }
+              onClick={() => goToPage(table.state.pagination.pageIndex - 1)}
               disabled={!table.getCanPreviousPage()}
               title="Go to previous page"
             >
@@ -172,9 +172,7 @@ export const DataTablePagination = <TData,>({
             <Button
               variant="outline"
               className="size-8 p-0 max-sm:size-10"
-              onClick={() =>
-                goToPage(table.getState().pagination.pageIndex + 1)
-              }
+              onClick={() => goToPage(table.state.pagination.pageIndex + 1)}
               disabled={!table.getCanNextPage()}
               title="Go to next page"
             >

@@ -1,24 +1,22 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  AccessorKeyColumnDef,
-  createColumnHelper,
-} from "@tanstack/react-table";
+import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { ArrowRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { DataTableColumnHeader } from "./DataTableColumnHeader";
+import { DataTableFeatures } from "./dataTableFeatures";
 import { ClickableClubTag } from "./LeaderboardDataTableColumns";
 
-const columnHelper = createColumnHelper<Club>();
+const columnHelper = createColumnHelper<DataTableFeatures, Club>();
 
 export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
   const navigate = useNavigate({ from: "/" });
   const queryClient = useQueryClient();
 
-  const columns = [
+  const columns: ColumnDef<DataTableFeatures, Club, any>[] = [
     // Rank
     columnHelper.accessor("rank", {
       id: "rank",
@@ -95,7 +93,7 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
   ];
 
   const columnByTableColumn: Partial<
-    Record<string, AccessorKeyColumnDef<Club, number>>
+    Record<string, ColumnDef<DataTableFeatures, Club, any>>
   > = {
     fame: totalRankScoreColumn,
     fans: totalFansColumn,
@@ -114,7 +112,6 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
   }
 
   columns.push(
-    // @ts-ignore It's just because the array have previously been just accessor columns
     columnHelper.display({
       header: "Club page",
       cell: ({ row }) => (

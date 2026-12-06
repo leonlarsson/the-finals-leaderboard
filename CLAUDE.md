@@ -95,6 +95,7 @@ Verify UI changes in a real browser yourself rather than asking the owner to tes
 Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
 
 1. Add `.claude/launch.json` (it's untracked; delete it when done):
+
    ```json
    {
      "version": "0.0.1",
@@ -111,6 +112,7 @@ Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
 6. Check the console for errors (`read_console_messages`).
 
 **Gotchas:**
+
 - **Mobile emulation is touch**: any emulated width below 768 also emulates a touch device, so `hover`/`mouse:` styles don't apply. To test hover on a narrow desktop window, load the page in a fixed-position iframe of that width inside a desktop-sized tab, and hover it with the `computer` tool.
 - **Load the page several ways**: for many pages or widths at once, load each URL in a hidden iframe from `javascript_tool`, wait a few seconds for data, then measure.
 - **Wait for fonts**: wait for `document.fonts.ready` before measuring text or skeleton sizes, or the fallback font skews the numbers.
@@ -118,6 +120,7 @@ Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
 - **Real data only**: data comes from the live API, so there are no mocks. To test a state the API doesn't currently return (like a notice), add a temporary mock and remove it afterwards.
 
 **Pages to sweep after UI work:**
+
 - `/` with `?panel=stats` and `?panel=clubs`, older leaderboards from the picker, and the loading state on reload
 - `/players`, `/players?q=carnifex`, `/players/carnifex%237330`
 - `/clubs`, `/clubs/5F` and each `?tab=` (5F has an official name), plus a small club and a club not active this season

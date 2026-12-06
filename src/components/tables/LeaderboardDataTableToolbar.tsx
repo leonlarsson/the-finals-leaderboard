@@ -1,8 +1,8 @@
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
-import { Table } from "@tanstack/react-table";
+import { RowData } from "@tanstack/react-table";
 import { CheckIcon, ClockIcon, PlusCircle, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -21,13 +21,14 @@ import {
 } from "../ui/command";
 import { Input } from "../ui/input";
 import { Separator } from "../ui/separator";
+import { DataTable } from "./dataTableFeatures";
 
-type LeaderboardDataTableToolbarProps<TData> = {
+type LeaderboardDataTableToolbarProps<TData extends RowData> = {
   leaderboardId: LeaderboardId;
-  table: Table<TData>;
+  table: DataTable<TData>;
 };
 
-export function LeaderboardDataTableToolbar<TData>({
+export function LeaderboardDataTableToolbar<TData extends RowData>({
   leaderboardId,
   table,
 }: LeaderboardDataTableToolbarProps<TData>) {
@@ -46,15 +47,10 @@ export function LeaderboardDataTableToolbar<TData>({
   const { history, addToHistory, removeFromHistory, clearHistory } =
     useSearchHistory();
 
-  useHotkeys(
-    "/",
-    (e) => {
-      e.preventDefault();
-      searchInputRef.current?.focus();
-      searchInputRef.current?.select();
-    },
-    { enableOnFormTags: false },
-  );
+  useHotkey("/", () => {
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  });
 
   const handleSelectHistory = (selectedName: string) => {
     nameColumn.setFilterValue(selectedName);

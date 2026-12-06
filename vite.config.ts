@@ -1,9 +1,7 @@
-import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import path from "path";
 import { defineConfig, type Plugin } from "vite";
-
-// import mkcert from "vite-plugin-mkcert";
 
 /** Preloads the Latin Saira files so the first paint already uses the real font. */
 const preloadFonts = (): Plugin => ({
@@ -32,13 +30,14 @@ const preloadFonts = (): Plugin => ({
   },
 });
 
-// Note: Add mkcert() to the plugins array to enable HTTPS
-// This was originally added to test the navigator.share API
 export default defineConfig({
-  plugins: [TanStackRouterVite(), react(), preloadFonts()],
+  plugins: [
+    tanstackRouter({ autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+    preloadFonts(),
+  ],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    tsconfigPaths: true,
   },
 });

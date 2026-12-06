@@ -6,6 +6,7 @@ import {
   ResultCardShell,
   SeasonAppearances,
 } from "@/components/SeasonAppearances";
+import { cn } from "@/lib/utils";
 import { panels } from "@/types";
 import type { ClubApiClub } from "@/utils/clubApi";
 import { clubBadgeClass } from "@/utils/clubBadge";
@@ -49,7 +50,10 @@ export const ClubResultCard = ({
             className="w-fit max-w-full"
           >
             <span
-              className={`${clubBadgeClass(!!officialClubName)} block truncate px-2 py-1 text-lg font-[850] leading-none`}
+              className={cn(
+                clubBadgeClass(!!officialClubName),
+                "block truncate px-2 py-1 text-lg font-[850] leading-none",
+              )}
             >
               {club.clubTag}
             </span>

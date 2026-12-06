@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 // The hidden tooltip still takes up space, so clip it or it can widen the page on phones
 const CHART_CLASS =
-  "my-2 h-[440px] w-full overflow-hidden [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-neutral-500/10 dark:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-white/10";
+  "my-2 h-[440px] w-full overflow-hidden [&_.recharts-rectangle.recharts-tooltip-cursor]:stroke-none [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-neutral-500/10 dark:[&_.recharts-rectangle.recharts-tooltip-cursor]:fill-white/10";
 
 type BaseProps = {
   data: Record<string, string | number>[];
