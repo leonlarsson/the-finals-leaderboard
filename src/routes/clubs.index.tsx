@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, ListFilterIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { type ClubResult, ClubResultCard } from "@/components/ClubResultCard";
 import { ErrorState } from "@/components/ErrorState";
 import { LadderPicks } from "@/components/LadderPicks";
@@ -28,10 +28,10 @@ import {
 } from "@/utils/leaderboards";
 
 const searchSchema = z.object({
-  q: z.string().optional(),
-  lbs: z.string().array().optional(),
-  all: z.coerce.boolean().optional(),
-  exactMatch: z.coerce.boolean().optional(),
+  q: z.optional(z.string()),
+  lbs: z.optional(z.array(z.string())),
+  all: z.optional(z.coerce.boolean()),
+  exactMatch: z.optional(z.coerce.boolean()),
 });
 
 export const Route = createFileRoute("/clubs/")({
