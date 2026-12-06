@@ -11,7 +11,8 @@ import { getClubCard, getPlayerCard } from "./data";
 import { assetDataUrl, renderPng } from "./render";
 
 const imageMaxAge = 60 * 60;
-const fallbackMaxAge = 5 * 60;
+/** The site card stands in when there's no card (not found) or drawing it failed (error), which is retried sooner */
+const fallbackMaxAge = { "not-found": 5 * 60, error: 60 };
 
 /** Card image URL for a page, keeping the page's `card` and `show` and changing every hour so chat apps fetch fresh data */
 export const cardImageUrl = (
@@ -39,10 +40,16 @@ export const cardImageUrl = (
 
 let fallbackPng: Promise<Uint8Array> | undefined;
 
-const fallbackImage = async (env: Env, origin: string) => {
+const fallbackImage = async (
+  env: Env,
+  origin: string,
+  reason: keyof typeof fallbackMaxAge,
+) => {
+  // The share panel reads X-Card-Fallback to say why the preview is the site card
   const headers = {
     "Content-Type": "image/png",
-    "Cache-Control": `public, max-age=${fallbackMaxAge}`,
+    "Cache-Control": `public, max-age=${fallbackMaxAge[reason]}`,
+    "X-Card-Fallback": reason,
   };
 
   try {
@@ -141,10 +148,10 @@ export const handleCardImage = async (
             "Cache-Control": `public, max-age=${imageMaxAge}`,
           },
         })
-      : await fallbackImage(env, url.origin);
+      : await fallbackImage(env, url.origin, "not-found");
   } catch (error) {
     console.error("Card render failed", url.pathname, error);
-    response = await fallbackImage(env, url.origin);
+    response = await fallbackImage(env, url.origin, "error");
   }
 
   // Fallbacks are cached too, for their shorter max-age, so unknown names can't force a render on every request
