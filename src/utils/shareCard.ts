@@ -171,7 +171,9 @@ export const parseCardLeaderboard = (
 ): TCardBoard | undefined => {
   if (card === allSeasons) return allSeasons;
 
-  return card && card in leaderboards ? (card as LeaderboardId) : undefined;
+  return card && Object.hasOwn(leaderboards, card)
+    ? (card as LeaderboardId)
+    : undefined;
 };
 
 /** `?show=rank,league` picks the card fields; without it the card uses the defaults */
