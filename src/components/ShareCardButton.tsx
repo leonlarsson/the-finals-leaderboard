@@ -165,8 +165,9 @@ export const ShareCardButton = ({
       .toString()
       .replaceAll("%2C", ",");
 
-  const imageQuery = cardQuery(new URLSearchParams());
-  const imageSrc = `/og/${kind}/${encodeURIComponent(id)}.png${imageQuery ? `?${imageQuery}` : ""}`;
+  // The build id stops browsers showing a card the previous deploy drew, cached for an hour
+  const imageQuery = cardQuery(new URLSearchParams({ build: __BUILD_ID__ }));
+  const imageSrc = `/og/${kind}/${encodeURIComponent(id)}.png?${imageQuery}`;
 
   const flash = (state: typeof copied) => {
     setCopied(state);

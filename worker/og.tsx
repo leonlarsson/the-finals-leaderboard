@@ -84,8 +84,12 @@ export const handleCardImage = async (
   const match = url.pathname.match(/^\/og\/(player|club)\/([^/]+)\.png$/);
   if (!match) return new Response("Not found", { status: 404 });
 
+  const cacheUrl = new URL(url);
+  cacheUrl.searchParams.set("version", env.CF_VERSION_METADATA.id);
+  const cacheKey = new Request(cacheUrl);
+
   const cache = caches.default;
-  const cached = await cache.match(request);
+  const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
   let id: string;
@@ -112,7 +116,7 @@ export const handleCardImage = async (
       "Cache-Control": `public, max-age=${imageMaxAge}`,
     },
   });
-  ctx.waitUntil(cache.put(request, response.clone()));
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
 
   return response;
 };
