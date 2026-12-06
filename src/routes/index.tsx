@@ -8,8 +8,9 @@ import {
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { z } from "zod/mini";
+import { preloadAppBarChart } from "@/components/AppBarChart";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
 import {
   CrossplayIcon,
@@ -38,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { queryClient } from "@/queryClient";
 import { LeaderboardFeature, panels, platforms } from "@/types";
 import { fetchData } from "@/utils/fetchData";
+import { lazyWithPreload } from "@/utils/lazyWithPreload";
 import {
   defaultLeaderboardId,
   Leaderboard,
@@ -48,19 +50,19 @@ import {
 } from "@/utils/leaderboards";
 import { HOUR, MINUTE } from "@/utils/time";
 
-const loadStatsPanel = () =>
-  import("@/components/panels/LeaderboardStatsPanel");
-const loadClubsPanel = () => import("@/components/panels/ClubsStatsPanel");
-
 // The stats panels bring in recharts, so they load separately from the table
-const LeaderboardStatsPanel = lazy(() =>
-  loadStatsPanel().then((module) => ({
-    default: module.LeaderboardStatsPanel,
-  })),
-);
-const ClubsStatsPanel = lazy(() =>
-  loadClubsPanel().then((module) => ({ default: module.ClubsStatsPanel })),
-);
+const { Component: LeaderboardStatsPanel, preload: preloadStatsPanel } =
+  lazyWithPreload(() =>
+    import("@/components/panels/LeaderboardStatsPanel").then(
+      (module) => module.LeaderboardStatsPanel,
+    ),
+  );
+const { Component: ClubsStatsPanel, preload: preloadClubsPanel } =
+  lazyWithPreload(() =>
+    import("@/components/panels/ClubsStatsPanel").then(
+      (module) => module.ClubsStatsPanel,
+    ),
+  );
 
 const searchParamsSchema = z.object({
   lb: z.optional(
@@ -159,15 +161,16 @@ function RouteComponent() {
     );
   }, []);
 
-  // Fetch the panel code once the page has settled, so switching panels doesn't wait on it
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      loadStatsPanel();
-      loadClubsPanel();
-    }, 3000);
+  // Fetch the panel code once the table is up, so switching panels doesn't wait on it
+  const hasData = data !== undefined;
 
-    return () => clearTimeout(timeout);
-  }, []);
+  useEffect(() => {
+    if (!hasData) return;
+
+    preloadStatsPanel();
+    preloadClubsPanel();
+    preloadAppBarChart();
+  }, [hasData]);
 
   // Performs cleanup of search params based on the new leaderboard
   const setLeaderboard = (newLeaderboardId: LeaderboardId) => {
