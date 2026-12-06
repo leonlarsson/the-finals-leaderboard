@@ -8,7 +8,6 @@ const pip = "#f5b400";
 // The band's logo pattern from src/index.css, scaled up for a 1200px card
 const logoPattern = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 30'%3E%3Cdefs%3E%3Cpath id='l' d='M18.523 19.319H24L14.965 6.295c-.626-.904-1.51-1.614-2.847-1.614-1.38 0-2.264.775-2.889 1.614L0 19.319h5.261l3.372-4.759 3.256 4.759h5.478l-5.934-8.712.599-.846 6.491 9.558Z'/%3E%3C/defs%3E%3Cg fill-opacity='.2'%3E%3Cuse href='%23l' transform='translate(1 -1.5) scale(.6667)'/%3E%3Cuse href='%23l' transform='translate(19 13.5) scale(.6667)'/%3E%3C/g%3E%3C/svg%3E")`;
 
-/** Shrinks long names so they fit on one line */
 /** Width of the content area: 1200 minus the 56px side padding */
 const contentWidth = 1088;
 
@@ -51,6 +50,8 @@ const glyphWidths: Record<string, number> = {
   Y: 0.662,
   Z: 0.62,
   "#": 0.685,
+  "[": 0.409,
+  "]": 0.409,
   $: 0.539,
   ",": 0.347,
   ".": 0.347,
@@ -457,20 +458,22 @@ export const ClubCardImage = ({ card }: { card: TClubCard }) => {
 
   return (
     <Frame>
-      <Band board={card.board} headline={card.officialName ?? card.tag}>
+      <Band board={card.board} headline={card.officialName ?? `[${card.tag}]`}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           {card.officialName && <Tag tag={card.tag} official />}
 
-          <span
+          <div
             style={{
+              display: "flex",
+              background: ink,
+              padding: "4px 12px",
               fontSize: 28,
               fontWeight: 800,
               textTransform: "uppercase",
-              color: "rgba(255, 255, 255, 0.85)",
             }}
           >
             {card.officialName ? "Official club" : "Club"}
-          </span>
+          </div>
         </div>
       </Band>
 
