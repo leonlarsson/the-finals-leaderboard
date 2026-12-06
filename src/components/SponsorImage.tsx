@@ -145,6 +145,9 @@ export const SponsorImage = ({
       useIcon ? "icon" : "regular"
     ];
 
+  const path = `/images/sponsors/sponsor-${sponsor.toLowerCase().replace(" ", "_")}${useIcon ? "-icon" : ""}`;
+  const fullWidth = useIcon ? 128 : 320;
+
   return (
     <img
       style={selectedTheme === "light" ? style.light : style.dark}
@@ -156,7 +159,9 @@ export const SponsorImage = ({
       alt={`${sponsor} sponsor`}
       loading="lazy"
       decoding="async"
-      src={`/images/sponsors/sponsor-${sponsor.toLowerCase().replace(" ", "_")}${useIcon ? "-icon" : ""}.webp`}
+      src={`${path}.webp`}
+      srcSet={`${path}-sm.webp ${fullWidth / 2}w, ${path}.webp ${fullWidth}w`}
+      sizes={`${size}px`}
     />
   );
 };

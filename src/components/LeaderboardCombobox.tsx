@@ -159,6 +159,7 @@ export const LeaderboardCombobox: FC<{
     <Button
       variant={onBand ? "band" : "outline"}
       role="combobox"
+      aria-label={triggerLabel}
       aria-expanded={open}
       className={cn(
         "h-10 w-max min-w-0 select-none justify-between gap-2 max-sm:h-11 max-sm:w-full max-sm:px-3 max-sm:only:col-span-2",

@@ -257,7 +257,7 @@ export const LeaderboardMobileList = ({
                   <span className="truncate">{firstName}</span>
 
                   {platformNames.length > 1 && (
-                    <span className="shrink-0 text-muted-foreground/70">
+                    <span className="shrink-0 text-muted-foreground">
                       +{platformNames.length - 1}
                     </span>
                   )}
