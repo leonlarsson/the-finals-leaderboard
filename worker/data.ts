@@ -2,29 +2,24 @@ import { clubMetric } from "@/components/club/clubValue";
 import { type ClubApiLeaderboardEntry, fetchClub } from "@/utils/clubApi";
 import {
   apiIdToWebId,
-  defaultLeaderboardId,
-  getSeasonGroup,
   type LeaderboardId,
   leaderboards,
-  seasonOrder,
   webIdToApiId,
 } from "@/utils/leaderboards";
 import { byRecency, fetchPlayer, type PlayerApiEntry } from "@/utils/playerApi";
+import {
+  clubCardFields,
+  defaultClubCardFields,
+  defaultPlayerCardFields,
+  parseCardFields,
+  parseCardLeaderboard,
+  pickCardLeaderboard,
+  playerCardFields,
+  type TClubCardField,
+  type TPlayerCardField,
+} from "@/utils/shareCard";
 
 const API_BASE = "https://api.the-finals-leaderboard.com";
-
-export const playerFields = [
-  "rank",
-  "league",
-  "score",
-  "club",
-  "platforms",
-] as const;
-export type TPlayerField = (typeof playerFields)[number];
-const defaultPlayerFields: TPlayerField[] = ["rank", "league", "score", "club"];
-
-export const clubFields = ["rank", "score", "members"] as const;
-export type TClubField = (typeof clubFields)[number];
 
 export type TPlayerCard = {
   name: string;
@@ -36,7 +31,7 @@ export type TPlayerCard = {
   clubTag?: string;
   officialClubName?: string;
   platforms: { label: string; name: string }[];
-  fields: TPlayerField[];
+  fields: TPlayerCardField[];
 };
 
 export type TClubCard = {
@@ -46,28 +41,7 @@ export type TClubCard = {
   rank?: number;
   value?: { amount: string; label: string };
   members?: number;
-  fields: TClubField[];
-};
-
-/** `?lb=` takes the site's leaderboard ids, e.g. season11 or season12WorldTour */
-export const parseLeaderboard = (params: URLSearchParams) => {
-  const lb = params.get("lb");
-
-  return lb && lb in leaderboards ? (lb as LeaderboardId) : undefined;
-};
-
-/** `?show=rank,league` picks the card fields; without it the card uses the defaults */
-export const parseFields = <T extends string>(
-  params: URLSearchParams,
-  allowed: readonly T[],
-  defaults: readonly T[],
-): T[] => {
-  const show = params.get("show");
-  if (show === null) return [...defaults];
-
-  const wanted = show.toLowerCase().split(",");
-
-  return allowed.filter((field) => wanted.includes(field));
+  fields: TClubCardField[];
 };
 
 const boardName = (webId: string) =>
@@ -77,17 +51,6 @@ const isRankedSeason = (webId: string) =>
   (
     leaderboards[webId as LeaderboardId]?.features as string[] | undefined
   )?.includes("rankedSeason") ?? false;
-
-/** The asked-for leaderboard, else this season's ranked one, else the latest ranked season, else the latest anything */
-const pickBoard = <T>(
-  items: T[],
-  webIdOf: (item: T) => string,
-  lb: LeaderboardId | undefined,
-) =>
-  (lb && items.find((item) => webIdOf(item) === lb)) ||
-  items.find((item) => webIdOf(item) === defaultLeaderboardId) ||
-  items.find((item) => isRankedSeason(webIdOf(item))) ||
-  items[0];
 
 const format = (value: number) => value.toLocaleString("en");
 
@@ -133,18 +96,24 @@ export const getPlayerCard = async (
   if (!player) return null;
 
   const entries = [...player.leaderboards].sort(byRecency);
-  const entry = pickBoard(
+  const entry = pickCardLeaderboard(
     entries,
     (item) => apiIdToWebId(item.leaderboardId),
-    parseLeaderboard(params),
+    parseCardLeaderboard(params.get("card")),
   );
-  const fields = parseFields(params, playerFields, defaultPlayerFields);
+  if (!entry) return null;
+
+  const fields = parseCardFields(
+    params.get("show"),
+    playerCardFields,
+    defaultPlayerCardFields,
+  );
 
   const platforms = (
     [
-      ["Steam", entry?.steamName],
-      ["Xbox", entry?.xboxName],
-      ["PSN", entry?.psnName],
+      ["Steam", entry.steamName],
+      ["Xbox", entry.xboxName],
+      ["PSN", entry.psnName],
     ] as const
   ).flatMap(([label, name]) => {
     const value = text(name);
@@ -152,16 +121,16 @@ export const getPlayerCard = async (
     return value ? [{ label, name: value }] : [];
   });
 
-  const clubTag = text(entry?.clubTag);
-  const officialClubName = text(entry?.officialClubName);
+  const clubTag = text(entry.clubTag);
+  const officialClubName = text(entry.officialClubName);
 
   return {
     name: player.displayName || player.name,
     discriminator: player.discriminator ?? undefined,
-    board: entry && boardName(apiIdToWebId(entry.leaderboardId)),
-    rank: typeof entry?.rank === "number" ? entry.rank : undefined,
-    league: text(entry?.league),
-    value: entry && playerValue(entry),
+    board: boardName(apiIdToWebId(entry.leaderboardId)),
+    rank: typeof entry.rank === "number" ? entry.rank : undefined,
+    league: text(entry.league),
+    value: playerValue(entry),
     clubTag,
     officialClubName:
       officialClubName?.toLowerCase() === clubTag?.toLowerCase()
@@ -188,9 +157,6 @@ const clubValue = (webId: string, total: number) => {
     label: metric ? clubMetricLabels[metric] : "Total",
   };
 };
-
-const seasonIndex = (entry: ClubApiLeaderboardEntry) =>
-  seasonOrder.indexOf(getSeasonGroup(apiIdToWebId(entry.leaderboardId)));
 
 // Official esports orgs have their name on the leaderboard rows, not in the club data
 const fetchOfficialName = async (
@@ -223,13 +189,15 @@ export const getClubCard = async (
   const club = await fetchClub(clubTag, { signal });
   if (!club) return null;
 
-  const entries = [...club.leaderboards].sort(
-    (a, b) =>
-      seasonIndex(a) - seasonIndex(b) || b.updatedAt.localeCompare(a.updatedAt),
-  );
+  const entries = [...club.leaderboards].sort(byRecency);
   const webIdOf = (item: ClubApiLeaderboardEntry) =>
     apiIdToWebId(item.leaderboardId);
-  const entry = pickBoard(entries, webIdOf, parseLeaderboard(params));
+  const entry = pickCardLeaderboard(
+    entries,
+    webIdOf,
+    parseCardLeaderboard(params.get("card")),
+  );
+  if (!entry) return null;
 
   // Ranked rows carry the official name, so look on the latest ranked board the club is on
   const nameBoard = entries.find((item) => isRankedSeason(webIdOf(item)));
@@ -245,10 +213,14 @@ export const getClubCard = async (
       officialName?.toLowerCase() === club.clubTag.toLowerCase()
         ? undefined
         : officialName,
-    board: entry && boardName(webIdOf(entry)),
-    rank: entry?.clubRank,
-    value: entry && clubValue(webIdOf(entry), entry.totalValue),
-    members: entry?.memberCount,
-    fields: parseFields(params, clubFields, clubFields),
+    board: boardName(webIdOf(entry)),
+    rank: entry.clubRank,
+    value: clubValue(webIdOf(entry), entry.totalValue),
+    members: entry.memberCount,
+    fields: parseCardFields(
+      params.get("show"),
+      clubCardFields,
+      defaultClubCardFields,
+    ),
   };
 };

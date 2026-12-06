@@ -19,11 +19,13 @@ export type PlayerApiResponse = {
   leaderboards: PlayerApiEntry[];
 };
 
-const seasonIndex = (entry: PlayerApiEntry) =>
+type TDatedEntry = { leaderboardId: string; updatedAt: string };
+
+const seasonIndex = (entry: TDatedEntry) =>
   seasonOrder.indexOf(getSeasonGroup(apiIdToWebId(entry.leaderboardId)));
 
-/** Sort comparator: newest season first, then the most recently updated row. */
-export const byRecency = (a: PlayerApiEntry, b: PlayerApiEntry) =>
+/** Sort comparator for player or club rows: newest season first, then the most recently updated row. */
+export const byRecency = (a: TDatedEntry, b: TDatedEntry) =>
   seasonIndex(a) - seasonIndex(b) || b.updatedAt.localeCompare(a.updatedAt);
 
 const isCrossplay = (entry: PlayerApiEntry) =>

@@ -4,7 +4,7 @@ import { assetDataUrl, renderPng } from "./render";
 
 const imageMaxAge = 60 * 60;
 
-/** Card image URL for a page, keeping the page's `lb` and `show` and changing every hour so chat apps fetch fresh data */
+/** Card image URL for a page, keeping the page's `card` and `show` and changing every hour so chat apps fetch fresh data */
 export const cardImageUrl = (
   pageUrl: URL,
   kind: "player" | "club",
@@ -15,7 +15,7 @@ export const cardImageUrl = (
     pageUrl.origin,
   );
 
-  for (const key of ["lb", "show"]) {
+  for (const key of ["card", "show"]) {
     const value = pageUrl.searchParams.get(key);
     if (value !== null) url.searchParams.set(key, value);
   }
