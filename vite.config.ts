@@ -40,4 +40,7 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  define: {
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+  },
 });

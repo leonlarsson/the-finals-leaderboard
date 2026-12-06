@@ -1,20 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  CheckIcon,
   GitCompareArrowsIcon,
-  Link2Icon,
   Loader2Icon,
   SearchIcon,
   StarIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AppBarChart } from "@/components/AppBarChart";
 import { ErrorState } from "@/components/ErrorState";
 import { PlayStationIcon, SteamIcon, XboxIcon } from "@/components/icons";
 import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
 import { PanelSection } from "@/components/panels/PanelParts";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import {
   PastSeasons,
   SeasonSection,
@@ -45,7 +44,6 @@ const currentSeason = getSeasonGroup(defaultLeaderboardId);
 function RouteComponent() {
   const { playerName } = Route.useParams();
   const { isFavorite, toggleFavorite } = useFavorites();
-  const [copied, setCopied] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -65,13 +63,6 @@ function RouteComponent() {
   const isAllLoading = query.isLoading;
   const isAllError = query.isError;
   const someLoading = query.isFetching;
-
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
 
   const [baseName, discriminator] = playerName.split("#");
 
@@ -283,21 +274,11 @@ function RouteComponent() {
             </Link>
           </Button>
 
-          <Button variant="band" size="sm" onClick={handleShare}>
-            {copied ? (
-              <>
-                <CheckIcon />
-
-                <span className="hidden sm:inline">Copied</span>
-              </>
-            ) : (
-              <>
-                <Link2Icon />
-
-                <span className="hidden sm:inline">Share</span>
-              </>
-            )}
-          </Button>
+          <ShareCardButton
+            kind="player"
+            id={playerName}
+            entries={query.data?.leaderboards}
+          />
 
           <Button
             variant="band"

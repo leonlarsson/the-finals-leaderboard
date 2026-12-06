@@ -39,6 +39,8 @@ export const LeaderboardCombobox: FC<{
   availableIds?: ReadonlySet<LeaderboardId>;
   /** Style the trigger for the red page band. */
   onBand?: boolean;
+  /** Something next to the picker is selected instead, like "All seasons" in the share panel */
+  inactive?: boolean;
 }> = ({
   group,
   currentLeaderboard,
@@ -46,6 +48,7 @@ export const LeaderboardCombobox: FC<{
   onHoverItem,
   availableIds,
   onBand,
+  inactive,
 }) => {
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -77,12 +80,15 @@ export const LeaderboardCombobox: FC<{
       ? `Season ${defaultSeason} Leaderboards`
       : "Older Leaderboards";
 
-  const isCurrentGroup = !group || currentLeaderboard.group === group;
+  const isCurrentGroup =
+    !inactive && (!group || currentLeaderboard.group === group);
 
   // Phones and the hero below xl name just the season so both pickers fit a row; the headline names the board
   // A single combined picker has the row to itself, so it keeps the full name
   const shortTriggerLabel = !group
-    ? currentLeaderboard.name
+    ? isCurrentGroup
+      ? currentLeaderboard.name
+      : triggerLabel
     : group === "select1"
       ? `Season ${defaultSeason}`
       : isCurrentGroup
@@ -110,8 +116,9 @@ export const LeaderboardCombobox: FC<{
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  // The combined picker is a plain list, its seasons would only repeat the item names
-  const showSeasonHeadings = !!group && seasonGroups.length > 1;
+  // Headings only help when a season has several boards, e.g. not on a ranked-only list
+  const showSeasonHeadings =
+    seasonGroups.length > 1 && seasonGroups.some((x) => x.items.length > 1);
 
   // `keyPrefix` keeps values unique when the same leaderboard is rendered
   // twice (once under "Favorites", once under its season group), since cmdk
@@ -209,14 +216,19 @@ export const LeaderboardCombobox: FC<{
           </>
         )}
 
-        {seasonGroups.map(({ season, items: seasonItems }) => (
-          <CommandGroup
-            key={season}
-            heading={showSeasonHeadings ? season : undefined}
-          >
-            {seasonItems.map((lb) => renderItem(lb))}
+        {showSeasonHeadings ? (
+          seasonGroups.map(({ season, items: seasonItems }) => (
+            <CommandGroup key={season} heading={season}>
+              {seasonItems.map((lb) => renderItem(lb))}
+            </CommandGroup>
+          ))
+        ) : (
+          <CommandGroup>
+            {seasonGroups.flatMap(({ items: seasonItems }) =>
+              seasonItems.map((lb) => renderItem(lb)),
+            )}
           </CommandGroup>
-        ))}
+        )}
       </CommandList>
     </Command>
   );

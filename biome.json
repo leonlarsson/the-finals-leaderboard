@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!!**/dist"] },
+  "files": {
+    "includes": ["**", "!!**/dist", "!worker/worker-configuration.d.ts"]
+  },
   "formatter": {
     "enabled": true,
     "formatWithErrors": false,
