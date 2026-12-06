@@ -100,6 +100,12 @@ const setContent = (content: string) => ({
 /** Serves the SPA with the player's or club's own title and link preview tags */
 export const handlePage = async (request: Request, env: Env) => {
   const url = new URL(request.url);
+
+  // Behind a tunnel (wrangler dev --tunnel) the Worker sees http, but links must use the public https URL
+  if (request.headers.get("x-forwarded-proto") === "https") {
+    url.protocol = "https:";
+  }
+
   const match = url.pathname.match(/^\/(players|clubs)\/([^/]+)\/?$/);
   if (request.method !== "GET" || !match) return env.ASSETS.fetch(request);
 

@@ -215,12 +215,12 @@ type TStat = {
 };
 
 const statGap = 72;
-const labelSize = 22;
-const hashSize = 44;
+const labelSize = 28;
+const hashSize = (size: number) => Math.round(size * 0.52);
 
 const statWidth = (stat: TStat, size: number) => {
   const prefix =
-    (stat.rank !== undefined ? textEms("#") * hashSize + 4 : 0) +
+    (stat.rank !== undefined ? textEms("#") * hashSize(size) + 4 : 0) +
     (stat.badge ? size + 18 : 0);
 
   return Math.max(
@@ -263,7 +263,7 @@ const Stat = ({ stat, size }: { stat: TStat; size: number }) => (
         {stat.rank !== undefined && (
           <span
             style={{
-              fontSize: hashSize,
+              fontSize: hashSize(size),
               fontWeight: 900,
               fontStyle: "italic",
               marginRight: 4,
@@ -302,9 +302,9 @@ const Stats = ({ stats }: { stats: TStat[] }) => {
         display: "flex",
         flex: 1,
         position: "relative",
-        alignItems: "center",
+        alignItems: "flex-start",
         gap: statGap,
-        padding: "0 56px",
+        padding: "36px 56px 0",
       }}
     >
       {stats.map((stat) => (
