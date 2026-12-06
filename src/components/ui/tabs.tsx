@@ -24,6 +24,8 @@ const TabsTrigger = ({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) => (
   <TabsPrimitive.Trigger
+    // No TabsContent is rendered anywhere, so the id Radix points to doesn't exist
+    aria-controls={undefined}
     onMouseDown={(event) => {
       // Radix focuses the tab from script on click, which browsers style as keyboard focus
       event.currentTarget.focus({ focusVisible: false })

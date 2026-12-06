@@ -1,0 +1,15 @@
+# THE FINALS Enhanced Leaderboard
+
+> A fan-made leaderboard site for THE FINALS by Embark Studios. Search, filter and sort the top 10,000 players on every season's leaderboards, and look up players and clubs across seasons. Not affiliated with Embark Studios.
+
+## Pages
+
+- [Leaderboards](https://the-finals-leaderboard.com/): the current season's leaderboards, with stats and club panels. Older seasons are picked with `?lb=`
+- [Players](https://the-finals-leaderboard.com/players): search for a player. A player's page is `/players/{name}%23{number}`, for example `/players/carnifex%237330`
+- [Clubs](https://the-finals-leaderboard.com/clubs): search for a club. A club's page is `/clubs/{tag}`, for example `/clubs/5F`
+- [Compare](https://the-finals-leaderboard.com/compare): compare players or clubs side by side
+
+## Data
+
+- [API](https://api.the-finals-leaderboard.com): the open leaderboard API the site is built on
+- [API source](https://github.com/leonlarsson/the-finals-api)

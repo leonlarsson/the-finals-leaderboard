@@ -4,6 +4,8 @@ type LeagueImageProps = {
 };
 
 export default ({ league, size = 60 }: LeagueImageProps) => {
+  const path = `/images/leagues/${league.toLowerCase().replace(" ", "-")}`;
+
   return (
     <img
       className="inline"
@@ -14,7 +16,9 @@ export default ({ league, size = 60 }: LeagueImageProps) => {
       alt={`${league} league`}
       loading="lazy"
       decoding="async"
-      src={`/images/leagues/${league.toLowerCase().replace(" ", "-")}.webp`}
+      src={`${path}.webp`}
+      srcSet={`${path}-sm.webp 96w, ${path}.webp 192w`}
+      sizes={`${size}px`}
     />
   );
 };

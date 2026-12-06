@@ -44,7 +44,6 @@ import {
   defaultLeaderboardId,
   Leaderboard,
   LeaderboardId,
-  leaderboardIdsToPrefetch,
   leaderboards,
   splitLeaderboardName,
 } from "@/utils/leaderboards";
@@ -153,13 +152,6 @@ function RouteComponent() {
       leaderboardQuery(leaderboardId ?? lbParam, platform ?? platformParam),
     );
   };
-
-  // On initial render, prefetch data for select leaderboards
-  useEffect(() => {
-    leaderboardIdsToPrefetch.forEach((leaderboardId) =>
-      prefetchData({ leaderboardId }),
-    );
-  }, []);
 
   // Fetch the panel code once the table is up, so switching panels doesn't wait on it
   const hasData = data !== undefined;
