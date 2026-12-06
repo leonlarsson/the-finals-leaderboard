@@ -1,12 +1,13 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
-import { RowData } from "@tanstack/react-table";
+import { Column, RowData } from "@tanstack/react-table";
 import { CheckIcon, ClockIcon, PlusCircle, XIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { cn } from "@/lib/utils";
+import type { BaseUser } from "@/types";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -21,7 +22,7 @@ import {
 } from "../ui/command";
 import { Input } from "../ui/input";
 import { Separator } from "../ui/separator";
-import { DataTable } from "./dataTableFeatures";
+import { DataTable, DataTableFeatures } from "./dataTableFeatures";
 
 type LeaderboardDataTableToolbarProps<TData extends RowData> = {
   leaderboardId: LeaderboardId;
@@ -55,7 +56,6 @@ export function LeaderboardDataTableToolbar<TData extends RowData>({
   const handleSelectHistory = (selectedName: string) => {
     nameColumn.setFilterValue(selectedName);
     navigate({
-      viewTransition: true,
       search: (prev) => ({
         ...prev,
         name: selectedName.length ? selectedName : undefined,
@@ -71,14 +71,6 @@ export function LeaderboardDataTableToolbar<TData extends RowData>({
   )
     ? table.getColumn("fame")
     : null;
-  const uniqueLeagues = [
-    ...new Set(
-      Array.from(fameColumn?.getFacetedUniqueValues()?.keys() ?? []).map(
-        ({ league }) => league,
-      ),
-    ),
-  ];
-
   const selectedValues = new Set(fameColumn?.getFilterValue() as string[]);
 
   return (
@@ -103,7 +95,6 @@ export function LeaderboardDataTableToolbar<TData extends RowData>({
           onChange={(event) => {
             nameColumn.setFilterValue(event.target.value);
             navigate({
-              viewTransition: true,
               search: (prev) => ({
                 ...prev,
                 name: event.target.value.length
@@ -222,97 +213,122 @@ export function LeaderboardDataTableToolbar<TData extends RowData>({
             </Button>
           }
         >
-          <Command className="max-sm:rounded-none">
-            <CommandInput placeholder="Filter..." />
-
-            <CommandList className="max-sm:max-h-none">
-              <CommandEmpty>No league found.</CommandEmpty>
-
-              <CommandGroup>
-                {uniqueLeagues.map((league) => {
-                  const isSelected = selectedValues.has(league);
-
-                  // TODO: Take current filters into account?
-                  const amountOfPlayersInLeague = Array.from(
-                    fameColumn?.getFacetedUniqueValues().keys() ?? [],
-                  ).filter(({ league: l }) => l === league).length;
-
-                  return (
-                    <CommandItem
-                      // https://github.com/shadcn-ui/ui/pull/1522
-                      value={league}
-                      key={league}
-                      className="max-sm:min-h-12 max-sm:text-[15px]"
-                      onSelect={() => {
-                        isSelected
-                          ? selectedValues.delete(league)
-                          : selectedValues.add(league);
-
-                        const filterValues = Array.from(selectedValues);
-                        fameColumn?.setFilterValue(filterValues);
-
-                        navigate({
-                          search: (prev) => ({
-                            ...prev,
-                            leagues: filterValues.length
-                              ? filterValues
-                              : undefined,
-                          }),
-                        });
-                      }}
-                    >
-                      <div
-                        className={cn(
-                          "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                          isSelected
-                            ? "bg-primary text-primary-foreground"
-                            : "opacity-50 [&_svg]:invisible",
-                        )}
-                      >
-                        <CheckIcon className={cn("h-4 w-4")} />
-                      </div>
-
-                      <div className="flex w-full items-center justify-between">
-                        <span>{league}</span>
-
-                        <Badge
-                          variant="secondary"
-                          className="rounded-sm px-1 text-xs"
-                        >
-                          {amountOfPlayersInLeague.toLocaleString("en")}
-                        </Badge>
-                      </div>
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-
-              {selectedValues.size > 0 && (
-                <>
-                  <CommandSeparator />
-
-                  <CommandGroup>
-                    <CommandItem
-                      onSelect={() => {
-                        fameColumn?.setFilterValue(undefined);
-                        navigate({
-                          search: (prev) => ({
-                            ...prev,
-                            leagues: undefined,
-                          }),
-                        });
-                      }}
-                      className="justify-center text-center max-sm:min-h-12 max-sm:text-[15px]"
-                    >
-                      Clear filters
-                    </CommandItem>
-                  </CommandGroup>
-                </>
-              )}
-            </CommandList>
-          </Command>
+          <LeagueFilterOptions
+            column={fameColumn!}
+            selectedValues={selectedValues}
+          />
         </ResponsivePopover>
       )}
     </div>
   );
 }
+
+/** Lives inside the popover, so the league counts are only worked out while it's open */
+const LeagueFilterOptions = <TData extends RowData>({
+  column,
+  selectedValues,
+}: {
+  column: Column<DataTableFeatures, TData>;
+  selectedValues: Set<string>;
+}) => {
+  const navigate = getRouteApi("/").useNavigate();
+  // Rows matching every filter except the league one
+  const facetedRows = column.getFacetedRowModel().rows;
+
+  // TODO: Take current filters into account?
+  const leagueCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    for (const row of facetedRows) {
+      const { league } = row.original as BaseUser;
+      counts.set(league, (counts.get(league) ?? 0) + 1);
+    }
+
+    return counts;
+  }, [facetedRows]);
+
+  return (
+    <Command className="max-sm:rounded-none">
+      <CommandInput placeholder="Filter..." />
+
+      <CommandList className="max-sm:max-h-none">
+        <CommandEmpty>No league found.</CommandEmpty>
+
+        <CommandGroup>
+          {[...leagueCounts].map(([league, amountOfPlayersInLeague]) => {
+            const isSelected = selectedValues.has(league);
+
+            return (
+              <CommandItem
+                // https://github.com/shadcn-ui/ui/pull/1522
+                value={league}
+                key={league}
+                className="max-sm:min-h-12 max-sm:text-[15px]"
+                onSelect={() => {
+                  isSelected
+                    ? selectedValues.delete(league)
+                    : selectedValues.add(league);
+
+                  const filterValues = Array.from(selectedValues);
+                  column.setFilterValue(filterValues);
+
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      leagues: filterValues.length ? filterValues : undefined,
+                    }),
+                  });
+                }}
+              >
+                <div
+                  className={cn(
+                    "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                    isSelected
+                      ? "bg-primary text-primary-foreground"
+                      : "opacity-50 [&_svg]:invisible",
+                  )}
+                >
+                  <CheckIcon className={cn("h-4 w-4")} />
+                </div>
+
+                <div className="flex w-full items-center justify-between">
+                  <span>{league}</span>
+
+                  <Badge
+                    variant="secondary"
+                    className="rounded-sm px-1 text-xs"
+                  >
+                    {amountOfPlayersInLeague.toLocaleString("en")}
+                  </Badge>
+                </div>
+              </CommandItem>
+            );
+          })}
+        </CommandGroup>
+
+        {selectedValues.size > 0 && (
+          <>
+            <CommandSeparator />
+
+            <CommandGroup>
+              <CommandItem
+                onSelect={() => {
+                  column.setFilterValue(undefined);
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      leagues: undefined,
+                    }),
+                  });
+                }}
+                className="justify-center text-center max-sm:min-h-12 max-sm:text-[15px]"
+              >
+                Clear filters
+              </CommandItem>
+            </CommandGroup>
+          </>
+        )}
+      </CommandList>
+    </Command>
+  );
+};

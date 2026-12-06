@@ -38,7 +38,6 @@ export default function <TData extends RowData>({ table }: Props<TData>) {
             clubTagColumn.setFilterValue(event.target.value);
 
             navigate({
-              viewTransition: true,
               search: (prev) => ({
                 ...prev,
                 clubTag: event.target.value.length

@@ -3,11 +3,20 @@ import {
   ColumnDef,
   ColumnFiltersState,
   flexRender,
+  Row,
   RowData,
   SortingState,
   useTable,
 } from "@tanstack/react-table";
-import { Fragment, ReactNode, useRef, useState } from "react";
+import {
+  memo,
+  ReactNode,
+  startTransition,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -17,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsTableLayout } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
@@ -78,7 +88,8 @@ export function LeaderboardDataTable<TData extends RowData>({
     features: dataTableFeatures,
     data,
     columns,
-    onSortingChange: setSorting,
+    // Sorting all rows is slow, so the new order renders in the background
+    onSortingChange: (updater) => startTransition(() => setSorting(updater)),
     onColumnFiltersChange: setColumnFilters,
     state: {
       sorting,
@@ -97,6 +108,15 @@ export function LeaderboardDataTable<TData extends RowData>({
 
   const navigate = getRouteApi("/").useNavigate();
   const listTopRef = useRef<HTMLDivElement>(null);
+  const isTableLayout = useIsTableLayout();
+
+  // Rows render after the next paint so input responds right away; isLoading is deferred too so both swap together
+  const rows = useDeferredValue(table.getRowModel().rows);
+  const isLoading = useDeferredValue(queryState.isLoading);
+  const users = useMemo(
+    () => rows.map((row) => row.original as BaseUserWithExtras),
+    [rows],
+  );
 
   const hasRows = table.getFilteredRowModel().rows.length > 0;
   const rawNameFilter =
@@ -163,19 +183,7 @@ export function LeaderboardDataTable<TData extends RowData>({
           />
         )}
 
-        <div className="md:hidden">
-          <LeaderboardMobileList
-            leaderboardId={leaderboardId}
-            users={table
-              .getRowModel()
-              .rows.map((row) => row.original as BaseUserWithExtras)}
-            isLoading={queryState.isLoading}
-            skeletonRows={table.state.pagination.pageSize}
-            emptyState={emptyState}
-          />
-        </div>
-
-        <div className="max-md:hidden">
+        {isTableLayout ? (
           <Table className="min-w-[600px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -200,7 +208,7 @@ export function LeaderboardDataTable<TData extends RowData>({
             </TableHeader>
 
             <TableBody>
-              {queryState.isLoading ? (
+              {isLoading ? (
                 Array.from({
                   length: table.state.pagination.pageSize,
                 }).map((_, i) => (
@@ -212,21 +220,8 @@ export function LeaderboardDataTable<TData extends RowData>({
                     ))}
                   </TableRow>
                 ))
-              ) : table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <Fragment key={row.id}>
-                    <TableRow>
-                      {row.getAllCells().map((cell) => (
-                        <TableCell key={cell.id} className="p-3">
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </Fragment>
-                ))
+              ) : rows.length ? (
+                <TableRows rows={rows} />
               ) : (
                 <TableRow>
                   <TableCell
@@ -239,7 +234,16 @@ export function LeaderboardDataTable<TData extends RowData>({
               )}
             </TableBody>
           </Table>
-        </div>
+        ) : (
+          <MobileList
+            leaderboardId={leaderboardId}
+            users={users}
+            isLoading={isLoading}
+            skeletonRows={table.state.pagination.pageSize}
+            // Only shown without rows, and leaving it out lets the memoized list skip renders
+            emptyState={users.length ? null : emptyState}
+          />
+        )}
 
         {!hidePagination &&
           (queryState.isLoading || table.getPageCount() > 1) && (
@@ -255,6 +259,28 @@ export function LeaderboardDataTable<TData extends RowData>({
     </div>
   );
 }
+
+const TableRowsContent = <TData extends RowData>({
+  rows,
+}: {
+  rows: Row<DataTableFeatures, TData>[];
+}) => (
+  <>
+    {rows.map((row) => (
+      <TableRow key={row.id}>
+        {row.getAllCells().map((cell) => (
+          <TableCell key={cell.id} className="p-3">
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    ))}
+  </>
+);
+
+// Memoized so the render before the deferred rows catch up doesn't redo every cell
+const TableRows = memo(TableRowsContent) as typeof TableRowsContent;
+const MobileList = memo(LeaderboardMobileList);
 
 // Fixed widths keep the columns from jumping as the visible rows change
 const columnWidths: Record<string, string> = {

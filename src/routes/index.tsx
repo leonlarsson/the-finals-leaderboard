@@ -8,7 +8,7 @@ import {
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo } from "react";
 import { z } from "zod/mini";
 import { preloadAppBarChart } from "@/components/AppBarChart";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
@@ -114,6 +114,9 @@ function RouteComponent() {
       leagues,
     }),
   });
+
+  // The tab highlights on the next paint and the panel renders after it
+  const shownPanel = useDeferredValue(panelParam);
 
   const navigate = Route.useNavigate();
   const { favorites, toggleFavorite } = useFavorites();
@@ -539,7 +542,7 @@ function RouteComponent() {
             );
           })()}
 
-        {!isError && panelParam === panels.LEADERBOARD && (
+        {!isError && shownPanel === panels.LEADERBOARD && (
           <LeaderboardDataTable
             key={lbParam}
             leaderboardId={lbParam}
@@ -552,7 +555,7 @@ function RouteComponent() {
         )}
 
         <Suspense>
-          {!isError && panelParam === panels.STATS && (
+          {!isError && shownPanel === panels.STATS && (
             <LeaderboardStatsPanel
               leaderboardVersion={lbParam}
               platform={platformParam}
@@ -560,7 +563,7 @@ function RouteComponent() {
             />
           )}
 
-          {!isError && panelParam === panels.CLUBS && (
+          {!isError && shownPanel === panels.CLUBS && (
             <ClubsStatsPanel
               leaderboardVersion={lbParam}
               platform={platformParam}
