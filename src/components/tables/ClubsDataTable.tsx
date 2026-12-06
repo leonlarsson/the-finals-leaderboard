@@ -3,11 +3,20 @@ import {
   ColumnDef,
   ColumnFiltersState,
   flexRender,
+  Row,
   RowData,
   SortingState,
   useTable,
 } from "@tanstack/react-table";
-import { Fragment, ReactNode, useRef, useState } from "react";
+import {
+  memo,
+  ReactNode,
+  startTransition,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -17,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsTableLayout } from "@/hooks/useMediaQuery";
 import { Club } from "@/types";
 import Loading from "../Loading";
 import ClubsDataTableToolbar from "./ClubsDataTableToolbar";
@@ -61,7 +71,8 @@ export function ClubsDataTable<TData extends RowData>({
     features: dataTableFeatures,
     data,
     columns,
-    onSortingChange: setSorting,
+    // Sorting all rows is slow, so the new order renders in the background
+    onSortingChange: (updater) => startTransition(() => setSorting(updater)),
     onColumnFiltersChange: setColumnFilters,
     state: {
       sorting,
@@ -80,6 +91,12 @@ export function ClubsDataTable<TData extends RowData>({
 
   const navigate = getRouteApi("/").useNavigate();
   const listTopRef = useRef<HTMLDivElement>(null);
+  const isTableLayout = useIsTableLayout();
+
+  // Rows render after the next paint so input responds right away; isLoading is deferred too so both swap together
+  const rows = useDeferredValue(table.getRowModel().rows);
+  const isLoading = useDeferredValue(queryState.isLoading);
+  const clubs = useMemo(() => rows.map((row) => row.original as Club), [rows]);
 
   const tagFilter = String(
     table.getColumn("clubTag")?.getFilterValue() ?? "",
@@ -120,17 +137,7 @@ export function ClubsDataTable<TData extends RowData>({
           />
         )}
 
-        <div className="md:hidden">
-          <ClubsMobileList
-            clubs={table.getRowModel().rows.map((row) => row.original as Club)}
-            isLoading={queryState.isLoading}
-            skeletonRows={table.state.pagination.pageSize}
-            valueLabel={valueLabel}
-            emptyState={emptyState}
-          />
-        </div>
-
-        <div className="max-md:hidden">
+        {isTableLayout ? (
           <Table className="min-w-[600px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -152,38 +159,30 @@ export function ClubsDataTable<TData extends RowData>({
             </TableHeader>
 
             <TableBody>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <Fragment key={row.id}>
-                    <TableRow>
-                      {row.getAllCells().map((cell) => (
-                        <TableCell key={cell.id} className="p-3">
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </Fragment>
-                ))
+              {rows.length ? (
+                <TableRows rows={rows} />
               ) : (
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
                     className="h-32 text-center"
                   >
-                    {queryState.isLoading ? (
-                      <Loading justifyCenter />
-                    ) : (
-                      emptyState
-                    )}
+                    {isLoading ? <Loading justifyCenter /> : emptyState}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
-        </div>
+        ) : (
+          <MobileList
+            clubs={clubs}
+            isLoading={isLoading}
+            skeletonRows={table.state.pagination.pageSize}
+            valueLabel={valueLabel}
+            // Only shown without rows, and leaving it out lets the memoized list skip renders
+            emptyState={clubs.length ? null : emptyState}
+          />
+        )}
 
         {(queryState.isLoading || table.getPageCount() > 1) && (
           <DataTablePagination
@@ -197,3 +196,25 @@ export function ClubsDataTable<TData extends RowData>({
     </div>
   );
 }
+
+const TableRowsContent = <TData extends RowData>({
+  rows,
+}: {
+  rows: Row<DataTableFeatures, TData>[];
+}) => (
+  <>
+    {rows.map((row) => (
+      <TableRow key={row.id}>
+        {row.getAllCells().map((cell) => (
+          <TableCell key={cell.id} className="p-3">
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    ))}
+  </>
+);
+
+// Memoized so the render before the deferred rows catch up doesn't redo every cell
+const TableRows = memo(TableRowsContent) as typeof TableRowsContent;
+const MobileList = memo(ClubsMobileList);

@@ -25,6 +25,9 @@ const columnHelper = createColumnHelper<
   BaseUserWithExtras
 >();
 
+// Natural order like the default alphanumeric sort, but much faster over 10,000 names
+const nameCollator = new Intl.Collator("en", { numeric: true });
+
 export const leaderboardDataTableColumns = (
   leaderboardId: LeaderboardId,
   selectedPlatform: string | undefined,
@@ -88,6 +91,11 @@ export const leaderboardDataTableColumns = (
         }`.toLowerCase(),
       {
         id: "name",
+        sortFn: (rowA, rowB, columnId) =>
+          nameCollator.compare(
+            rowA.getValue<string>(columnId),
+            rowB.getValue<string>(columnId),
+          ),
         filterFn: (value, _, filterValue: string) => {
           // Filter by exact club tag
           if (filterValue.startsWith("clubTag:")) {
