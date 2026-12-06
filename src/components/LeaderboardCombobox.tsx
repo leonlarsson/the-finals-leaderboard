@@ -110,8 +110,9 @@ export const LeaderboardCombobox: FC<{
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  // The combined picker is a plain list, its seasons would only repeat the item names
-  const showSeasonHeadings = !!group && seasonGroups.length > 1;
+  // Headings only help when a season has several boards, e.g. not on a ranked-only list
+  const showSeasonHeadings =
+    seasonGroups.length > 1 && seasonGroups.some((x) => x.items.length > 1);
 
   // `keyPrefix` keeps values unique when the same leaderboard is rendered
   // twice (once under "Favorites", once under its season group), since cmdk
@@ -209,14 +210,19 @@ export const LeaderboardCombobox: FC<{
           </>
         )}
 
-        {seasonGroups.map(({ season, items: seasonItems }) => (
-          <CommandGroup
-            key={season}
-            heading={showSeasonHeadings ? season : undefined}
-          >
-            {seasonItems.map((lb) => renderItem(lb))}
+        {showSeasonHeadings ? (
+          seasonGroups.map(({ season, items: seasonItems }) => (
+            <CommandGroup key={season} heading={season}>
+              {seasonItems.map((lb) => renderItem(lb))}
+            </CommandGroup>
+          ))
+        ) : (
+          <CommandGroup>
+            {seasonGroups.flatMap(({ items: seasonItems }) =>
+              seasonItems.map((lb) => renderItem(lb)),
+            )}
           </CommandGroup>
-        ))}
+        )}
       </CommandList>
     </Command>
   );
