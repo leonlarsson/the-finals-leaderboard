@@ -100,6 +100,7 @@ const Tag = ({ tag, official }: { tag: string; official: boolean }) => (
   <div
     style={{
       display: "flex",
+      flexShrink: 0,
       background: official ? pip : "rgba(12, 10, 14, 0.35)",
       color: official ? ink : "#fff",
       padding: "4px 12px",
@@ -110,6 +111,15 @@ const Tag = ({ tag, official }: { tag: string; official: boolean }) => (
     {`[${tag}]`}
   </div>
 );
+
+// Long official club and platform names get cut with an ellipsis instead of wrapping or overlapping
+const ellipsis = {
+  flexShrink: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
 
 const Band = ({
   board,
@@ -410,45 +420,52 @@ export const PlayerCardImage = ({
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              gap: 16,
-              maxWidth: contentWidth,
-              overflow: "hidden",
+              flexDirection: "column",
+              gap: 12,
+              width: contentWidth,
             }}
           >
             {club && (
-              <Tag tag={card.clubTag!} official={!!card.officialClubName} />
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <Tag tag={card.clubTag!} official={!!card.officialClubName} />
+
+                {card.officialClubName && (
+                  <span style={{ fontSize: 28, fontWeight: 600, ...ellipsis }}>
+                    {card.officialClubName}
+                  </span>
+                )}
+              </div>
             )}
 
-            {club && card.officialClubName && (
-              <span style={{ fontSize: 28, fontWeight: 600 }}>
-                {card.officialClubName}
-              </span>
-            )}
-
-            {platforms &&
-              card.platforms.map((platform) => (
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    marginLeft: 8,
-                    fontSize: 26,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  <span
+            {platforms && (
+              <div style={{ display: "flex", gap: 32 }}>
+                {card.platforms.map((platform) => (
+                  <div
                     style={{
-                      fontWeight: 800,
-                      color: "rgba(255, 255, 255, 0.7)",
+                      display: "flex",
+                      gap: 8,
+                      flexShrink: 1,
+                      minWidth: 0,
+                      fontSize: 26,
                     }}
                   >
-                    {platform.label}
-                  </span>
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        fontWeight: 800,
+                        color: "rgba(255, 255, 255, 0.7)",
+                      }}
+                    >
+                      {platform.label}
+                    </span>
 
-                  <span style={{ fontWeight: 600 }}>{platform.name}</span>
-                </div>
-              ))}
+                    <span style={{ fontWeight: 600, ...ellipsis }}>
+                      {platform.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Band>
