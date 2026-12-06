@@ -1,4 +1,4 @@
-import { ClubCardImage, PlayerCardImage } from "./card";
+import { ClubCardImage, FallbackCardImage, PlayerCardImage } from "./card";
 import { getClubCard, getPlayerCard } from "./data";
 import { assetDataUrl, renderPng } from "./render";
 
@@ -28,16 +28,26 @@ export const cardImageUrl = (
   return url.toString();
 };
 
-const fallbackImage = async (env: Env, origin: string) => {
-  const res = await env.ASSETS.fetch(new URL("/og-image.png", origin));
+let fallbackPng: Promise<Uint8Array> | undefined;
 
-  return new Response(res.body, {
-    status: res.ok ? 200 : 404,
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=300",
-    },
-  });
+const fallbackImage = async (env: Env, origin: string) => {
+  const headers = {
+    "Content-Type": "image/png",
+    "Cache-Control": "public, max-age=300",
+  };
+
+  try {
+    fallbackPng ??= renderPng(<FallbackCardImage />);
+
+    return new Response(await fallbackPng, { headers });
+  } catch (error) {
+    console.error("Fallback card render failed", error);
+    fallbackPng = undefined;
+
+    const res = await env.ASSETS.fetch(new URL("/og-image.png", origin));
+
+    return new Response(res.body, { status: res.ok ? 200 : 404, headers });
+  }
 };
 
 const renderCard = async (env: Env, url: URL, kind: string, id: string) => {

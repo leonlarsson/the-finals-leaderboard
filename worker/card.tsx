@@ -435,6 +435,25 @@ export const PlayerCardImage = ({
   );
 };
 
+/** Shown when there's no card, so the image matches the 1200×630 size the page tags announce */
+export const FallbackCardImage = () => (
+  <Frame>
+    <Band headline="Enhanced Leaderboard">
+      <span
+        style={{
+          fontSize: 32,
+          fontWeight: 600,
+          color: "rgba(255, 255, 255, 0.85)",
+        }}
+      >
+        Player and club stats for THE FINALS
+      </span>
+    </Band>
+
+    <Stats stats={[]} />
+  </Frame>
+);
+
 export const ClubCardImage = ({ card }: { card: TClubCard }) => {
   const show = (field: TClubCard["fields"][number]) =>
     card.fields.includes(field);
