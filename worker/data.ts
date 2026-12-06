@@ -31,6 +31,8 @@ export type TPlayerCard = {
   league?: string;
   value?: { amount: string; label: string };
   clubTag?: string;
+  officialClub: boolean;
+  /** Left out when it's just the tag, e.g. TSM, which would show it twice */
   officialClubName?: string;
   platforms: { label: string; name: string }[];
   fields: TPlayerCardField[];
@@ -38,6 +40,8 @@ export type TPlayerCard = {
 
 export type TClubCard = {
   tag: string;
+  official: boolean;
+  /** Left out when it's just the tag */
   officialName?: string;
   board?: string;
   rank?: number;
@@ -148,6 +152,7 @@ export const getPlayerCard = async (
     bestSeason: summary?.best?.season,
     seasons: summary?.seasons,
     clubTag,
+    officialClub: !!officialClubName,
     officialClubName:
       officialClubName?.toLowerCase() === clubTag?.toLowerCase()
         ? undefined
@@ -229,6 +234,7 @@ export const getClubCard = async (
 
   return {
     tag: club.clubTag,
+    official: !!officialName,
     officialName:
       officialName?.toLowerCase() === club.clubTag.toLowerCase()
         ? undefined

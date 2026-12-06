@@ -427,7 +427,7 @@ export const PlayerCardImage = ({
           >
             {club && (
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <Tag tag={card.clubTag!} official={!!card.officialClubName} />
+                <Tag tag={card.clubTag!} official={card.officialClub} />
 
                 {card.officialClubName && (
                   <span style={{ fontSize: 28, fontWeight: 600, ...ellipsis }}>
@@ -543,7 +543,7 @@ export const ClubCardImage = ({ card }: { card: TClubCard }) => {
               textTransform: "uppercase",
             }}
           >
-            {card.officialName ? "Official club" : "Club"}
+            {card.official ? "Official club" : "Club"}
           </div>
         </div>
       </Band>
