@@ -43,9 +43,10 @@ Run typecheck, Biome and build before saying anything is done.
 - **Favorites**: kept in localStorage (`useFavorites`, `useClubFavorites`, `useLeaderboardFavorites`).
 - **Club page**: its components live in `src/components/club/*`. Official esports clubs have their full name on leaderboard rows (`officialClubName`), not in the club data; the page hides it when it equals the tag.
 - **Link preview Worker** (`worker/`): `run_worker_first` sends only `/players/*`, `/clubs/*` and `/og/*` to it; every other path goes straight to assets.
-  - `page.ts` serves `index.html` with the player's or club's title, description and `og:`/`twitter:` tags (HTMLRewriter). If the API fails or nothing is found, the static tags stay.
-  - `og.tsx` renders the 1200×630 card at `/og/player/<name>.png` and `/og/club/<tag>.png` with satori and resvg-wasm, cached for an hour. On failure it serves `og-image.png`.
-  - The page URL's `?lb=<site leaderboard id>` and `?show=` (players: `rank,league,score,club,platforms`; clubs: `rank,score,members`) carry over to the card. Without `lb` it's this season's ranked board, then the latest ranked season.
+  - `page.ts` serves `index.html` with the player's or club's title and `og:`/`twitter:` tags (HTMLRewriter), built from the URL alone so visitors never wait on the API. Only crawlers load the image, so the data work happens there.
+  - `og.tsx` renders the 1200×630 card at `/og/player/<name>.png` and `/og/club/<tag>.png` with satori and resvg-wasm, cached for an hour. If the API fails or nothing is found, it serves `og-image.png`.
+  - The page URL's `?card=<site leaderboard id>` and `?show=` (players: `rank,league,score,club,platforms`; clubs: `rank,score,members`) carry over to the card. Without `card` it's always this season's ranked board, never an older one; a player or club with no row on the board gets `og-image.png`. The options and that pick live in `src/utils/shareCard.ts`, shared with the site. It isn't `lb`, which the club page already uses for its Players tab.
+  - The Share button (`ShareCardButton`) on player and club pages opens a panel to pick the card's leaderboard and fields, with a live preview. It copies the page link with `card` and `show`, leaving out defaults. Players and clubs not on this season's board start on their newest board, so their link always carries `card`. Fields the chosen board has no data for are disabled. "Copy image" copies the PNG itself. The preview only loads under `wrangler dev` or a deploy, not `pnpm dev`.
   - It reuses `src/utils` (leaderboards, `playerApi`, `clubApi`) and has its own `worker/tsconfig.json` with Workers types, so shared code must typecheck in both.
   - satori is pinned to 0.32.0: later versions load a HarfBuzz wasm through `import.meta.url`, which fails in Workers. Satori can't read woff2, so the card uses the static `@fontsource/saira` woff files. `glyphWidths` in `card.tsx` sizes text to fit.
 
@@ -140,7 +141,7 @@ Use the built-in browser pane (`mcp__Claude_Browser__*` tools):
 - `/favorites` empty and filled
 - a 404 URL
 
-**Link previews** (on `worker`): check the tags with `curl -s <url> | grep og:`, and save card PNGs to the scratchpad to look at them. Try a long or wide name (`mmmmmmmmmmmmm#0213`), an official and an unofficial club, `?lb=` and `?show=`, a player that doesn't exist, and an API failure (a temporary `throw`). On a PR, paste the preview URL into a link preview checker such as opengraph.xyz.
+**Link previews** (on `worker`): check the tags with `curl -s <url> | grep og:`, and save card PNGs to the scratchpad to look at them. Try a long or wide name (`mmmmmmmmmmmmm#0213`), an official and an unofficial club, `?card=` and `?show=`, a player that doesn't exist, and an API failure (a temporary `throw`). On a PR, paste the preview URL into a link preview checker such as opengraph.xyz.
 
 Long names, empty states and loading states count too. Sweep every page proactively, not just the one you changed.
 
