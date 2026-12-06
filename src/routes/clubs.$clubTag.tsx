@@ -1,13 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  CheckIcon,
-  GitCompareArrowsIcon,
-  Link2Icon,
-  SearchIcon,
-  StarIcon,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { GitCompareArrowsIcon, SearchIcon, StarIcon } from "lucide-react";
+import { useEffect, useMemo } from "react";
 import { z } from "zod/mini";
 import { ClubPageSkeleton } from "@/components/club/ClubPageSkeleton";
 import { ClubPlayerRanksTab } from "@/components/club/ClubPlayerRanksTab";
@@ -29,6 +23,7 @@ import {
 import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
@@ -90,7 +85,6 @@ function RouteComponent() {
   });
   const navigate = Route.useNavigate();
   const { isClubFavorite, toggleClubFavorite } = useClubFavorites();
-  const [copied, setCopied] = useState(false);
 
   const query = useQuery({
     queryKey: ["club", clubTag],
@@ -187,13 +181,6 @@ function RouteComponent() {
         ? defaultLeaderboardId
         : memberLbIds[0];
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
   if (query.isLoading) {
     return (
       <PageWrapper title={clubTag} meta="Loading club data...">
@@ -282,21 +269,11 @@ function RouteComponent() {
             </Link>
           </Button>
 
-          <Button variant="band" size="sm" onClick={handleShare}>
-            {copied ? (
-              <>
-                <CheckIcon />
-
-                <span className="hidden sm:inline">Copied</span>
-              </>
-            ) : (
-              <>
-                <Link2Icon />
-
-                <span className="hidden sm:inline">Share</span>
-              </>
-            )}
-          </Button>
+          <ShareCardButton
+            kind="club"
+            id={clubTag}
+            entries={query.data?.leaderboards}
+          />
 
           <Button
             variant="band"
