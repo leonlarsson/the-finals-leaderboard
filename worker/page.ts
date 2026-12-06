@@ -8,6 +8,7 @@ type TPageMeta = {
 };
 
 const siteTitle = "Enhanced Leaderboard – THE FINALS";
+const brandRed = "#d31f3c";
 
 // Only the URL is used, so the page goes out without waiting on the API. The card image fetches the data
 const pageMeta = (url: URL, kind: string, id: string): TPageMeta => {
@@ -56,7 +57,7 @@ export const handlePage = async (request: Request, env: Env) => {
 
   const response = new Response(page.body, { status: page.status, headers });
 
-  return new HTMLRewriter()
+  const rewriter = new HTMLRewriter()
     .on("title", {
       element: (element) => {
         element.setInnerContent(meta.title);
@@ -80,6 +81,12 @@ export const handlePage = async (request: Request, env: Env) => {
         );
       },
     })
-    .on('meta[name="twitter:image"]', setContent(meta.imageUrl))
-    .transform(response);
+    .on('meta[name="twitter:image"]', setContent(meta.imageUrl));
+
+  // Discord colours the embed's side bar with theme-color, which for visitors is the browser toolbar colour
+  if (request.headers.get("User-Agent")?.includes("Discordbot")) {
+    rewriter.on('meta[name="theme-color"]', setContent(brandRed));
+  }
+
+  return rewriter.transform(response);
 };
