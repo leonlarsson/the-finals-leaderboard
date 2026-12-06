@@ -7,3 +7,12 @@ const official = "bg-pip text-ink hover:bg-pip/85";
 
 export const clubBadgeClass = (isOfficial: boolean) =>
   `${base} ${isOfficial ? official : neutral}`;
+
+/** The official name to show beside the tag, left out when it's just the tag (e.g. ENVY) */
+export const officialNameToShow = (
+  clubTag: string,
+  officialClubName: string | null | undefined,
+) =>
+  officialClubName && officialClubName.toLowerCase() !== clubTag.toLowerCase()
+    ? officialClubName
+    : undefined;

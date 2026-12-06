@@ -13,6 +13,8 @@ export type ClubApiLeaderboardEntry = {
 
 export type ClubApiClub = {
   clubTag: string;
+  /** Official esports org's name, from its newest board that has one. Null for other clubs */
+  officialClubName: string | null;
   members: { name: string }[];
   leaderboards: ClubApiLeaderboardEntry[];
 };

@@ -16,10 +16,7 @@ import {
   playerRanksViews,
 } from "@/components/club/clubSearch";
 import { currentSeason } from "@/components/club/clubSeason";
-import {
-  useClubLeaderboard,
-  useClubLeaderboards,
-} from "@/components/club/useClubLeaderboard";
+import { useClubLeaderboards } from "@/components/club/useClubLeaderboard";
 import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -30,6 +27,7 @@ import { useClubFavorites } from "@/hooks/useClubFavorites";
 import { cn } from "@/lib/utils";
 import { CompareMode } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
+import { officialNameToShow } from "@/utils/clubBadge";
 import {
   apiIdToWebId,
   defaultLeaderboardId,
@@ -145,22 +143,10 @@ function RouteComponent() {
       ).size
     : undefined;
 
-  // Official esports orgs have their name on the leaderboard rows, not in the club data.
-  // Clubs without this season's data use their first leaderboard, the same request as the By leaderboard view
-  const fallbackLbQuery = useClubLeaderboard(
-    seasonLbIds.length === 0 ? memberLbIds[0] : undefined,
+  const officialClubName = officialNameToShow(
     clubTag,
+    query.data?.officialClubName,
   );
-
-  const foundClubName = [...seasonQueries.data, fallbackLbQuery.data]
-    .flatMap((rows) => rows ?? [])
-    .find((user) => user.officialClubName)?.officialClubName;
-
-  // Some names are just the tag (e.g. TSM), which would show it twice
-  const officialClubName =
-    foundClubName?.toLowerCase() === clubTag.toLowerCase()
-      ? undefined
-      : foundClubName;
 
   useEffect(() => {
     const name = officialClubName

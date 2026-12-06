@@ -18,7 +18,6 @@ import { SearchSkeletons } from "@/components/SearchSkeletons";
 import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
-import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useLeaderboardFavorites } from "@/hooks/useLeaderboardFavorites";
 import { cn } from "@/lib/utils";
@@ -52,7 +51,6 @@ function RouteComponent() {
     toggleLeaderboardFavorite,
     clearLeaderboardFavorites,
   } = useLeaderboardFavorites();
-  const { officialClubNames } = useCurrentStandings();
 
   useEffect(() => {
     document.title = "Favorites · Enhanced Leaderboard – THE FINALS";
@@ -140,6 +138,7 @@ function RouteComponent() {
       clubFavorites.map((tag, i) => {
         const club = clubQueries[i]?.data ?? {
           clubTag: tag,
+          officialClubName: null,
           members: [],
           leaderboards: [],
         };
@@ -272,9 +271,6 @@ function RouteComponent() {
                 <ClubResultCard
                   key={club.clubTag}
                   club={club}
-                  officialClubName={officialClubNames.get(
-                    club.clubTag.toLowerCase(),
-                  )}
                   isFavorited={isClubFavorite(club.clubTag)}
                   onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
                 />
