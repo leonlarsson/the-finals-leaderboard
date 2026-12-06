@@ -1,4 +1,4 @@
-import { CheckIcon, ImageIcon, Link2Icon } from "lucide-react";
+import { CheckIcon, ImageIcon, Link2Icon, RotateCcwIcon } from "lucide-react";
 import { ReactNode, useMemo, useState } from "react";
 import { LeaderboardCombobox } from "@/components/LeaderboardCombobox";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
@@ -152,6 +152,10 @@ export const ShareCardButton = ({
         : picked
           ? playerCardFieldsWithData(picked)
           : allowed;
+
+  const fieldsAreDefault = allowed.every(
+    (field) => fields.includes(field) === defaults.includes(field),
+  );
 
   // Only all-seasons cards count seasons, so one board doesn't need the checkbox
   const visibleFields = allowed.filter(
@@ -328,7 +332,23 @@ export const ShareCardButton = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className={sectionLabelClass}>Show on card</span>
+          <div className="flex items-center gap-2">
+            <span className={sectionLabelClass}>Show on card</span>
+
+            {/* Hidden rather than removed at the defaults, so the heading doesn't shift */}
+            <button
+              type="button"
+              aria-label="Reset to defaults"
+              title="Reset to defaults"
+              onClick={() => setFields([...defaults])}
+              className={cn(
+                "-m-2 p-2 text-muted-foreground transition-colors mouse:hover:text-foreground",
+                fieldsAreDefault && "invisible",
+              )}
+            >
+              <RotateCcwIcon className="size-3.5" />
+            </button>
+          </div>
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
             {visibleFields.map((field) => {
