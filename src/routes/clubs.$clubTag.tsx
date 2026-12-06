@@ -237,7 +237,7 @@ function RouteComponent() {
           <>
             {officialClubName}
 
-            <span className="ml-3 align-baseline text-[0.45em] text-white/70">
+            <span className="ml-3 align-baseline text-[0.4em] font-bold tracking-normal text-white/80">
               {club.clubTag}
             </span>
           </>
