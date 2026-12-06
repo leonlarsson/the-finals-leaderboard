@@ -2,6 +2,8 @@
 
 A fan-made leaderboard site for THE FINALS (Embark Studios). Live at https://the-finals-leaderboard.com, data from https://api.the-finals-leaderboard.com. Deployed as static assets on Cloudflare Workers (`wrangler.jsonc`, SPA fallback); every PR gets a Workers preview URL in a bot comment.
 
+Planned features and design ideas, and what's been ruled out, are in `IDEAS.md`. Check it before suggesting new work, and update it when an idea ships or gets rejected.
+
 ## Commands
 
 Use `pnpm`, never npm, yarn or bun.
