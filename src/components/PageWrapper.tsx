@@ -15,7 +15,7 @@ export const ShowBand = ({
   bottom?: ReactNode;
 }) => (
   <section className="tf-band relative isolate overflow-hidden bg-brand-red text-[#fff8f8]">
-    <div className="tf-halftone pointer-events-none absolute inset-0 -z-10" />
+    <div className="tf-logo-pattern pointer-events-none absolute inset-0 -z-10" />
 
     <div className={cn("container max-sm:px-4", className)}>{children}</div>
 
