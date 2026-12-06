@@ -1,8 +1,17 @@
+import {
+  clubCardFields,
+  defaultClubCardFields,
+  defaultPlayerCardFields,
+  parseCardFields,
+  parseCardLeaderboard,
+  playerCardFields,
+} from "@/utils/shareCard";
 import { ClubCardImage, FallbackCardImage, PlayerCardImage } from "./card";
 import { getClubCard, getPlayerCard } from "./data";
 import { assetDataUrl, renderPng } from "./render";
 
 const imageMaxAge = 60 * 60;
+const fallbackMaxAge = 5 * 60;
 
 /** Card image URL for a page, keeping the page's `card` and `show` and changing every hour so chat apps fetch fresh data */
 export const cardImageUrl = (
@@ -33,7 +42,7 @@ let fallbackPng: Promise<Uint8Array> | undefined;
 const fallbackImage = async (env: Env, origin: string) => {
   const headers = {
     "Content-Type": "image/png",
-    "Cache-Control": "public, max-age=300",
+    "Cache-Control": `public, max-age=${fallbackMaxAge}`,
   };
 
   try {
@@ -48,6 +57,30 @@ const fallbackImage = async (env: Env, origin: string) => {
 
     return new Response(res.body, { status: res.ok ? 200 : 404, headers });
   }
+};
+
+/** Keys the cache on what the card shows, so the hourly `v` or made-up params can't force a new render */
+const cardCacheKey = (url: URL, kind: string, id: string, version: string) => {
+  const key = new URL(`/og/${kind}/${encodeURIComponent(id)}.png`, url.origin);
+  const card = parseCardLeaderboard(url.searchParams.get("card"));
+  const fields =
+    kind === "player"
+      ? parseCardFields(
+          url.searchParams.get("show"),
+          playerCardFields,
+          defaultPlayerCardFields,
+        )
+      : parseCardFields(
+          url.searchParams.get("show"),
+          clubCardFields,
+          defaultClubCardFields,
+        );
+
+  if (card) key.searchParams.set("card", card);
+  key.searchParams.set("show", fields.join(","));
+  key.searchParams.set("version", version);
+
+  return new Request(key);
 };
 
 const renderCard = async (env: Env, url: URL, kind: string, id: string) => {
@@ -84,14 +117,6 @@ export const handleCardImage = async (
   const match = url.pathname.match(/^\/og\/(player|club)\/([^/]+)\.png$/);
   if (!match) return new Response("Not found", { status: 404 });
 
-  const cacheUrl = new URL(url);
-  cacheUrl.searchParams.set("version", env.CF_VERSION_METADATA.id);
-  const cacheKey = new Request(cacheUrl);
-
-  const cache = caches.default;
-  const cached = await cache.match(cacheKey);
-  if (cached) return cached;
-
   let id: string;
   try {
     id = decodeURIComponent(match[2]);
@@ -99,24 +124,31 @@ export const handleCardImage = async (
     return new Response("Not found", { status: 404 });
   }
 
-  let png: Uint8Array | null;
+  const cacheKey = cardCacheKey(url, match[1], id, env.CF_VERSION_METADATA.id);
+
+  const cache = caches.default;
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  let response: Response;
   try {
-    png = await renderCard(env, url, match[1], id);
+    const png = await renderCard(env, url, match[1], id);
+
+    response = png
+      ? new Response(png, {
+          headers: {
+            "Content-Type": "image/png",
+            "Cache-Control": `public, max-age=${imageMaxAge}`,
+          },
+        })
+      : await fallbackImage(env, url.origin);
   } catch (error) {
     console.error("Card render failed", url.pathname, error);
-
-    return fallbackImage(env, url.origin);
+    response = await fallbackImage(env, url.origin);
   }
 
-  if (!png) return fallbackImage(env, url.origin);
-
-  const response = new Response(png, {
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": `public, max-age=${imageMaxAge}`,
-    },
-  });
-  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  // Fallbacks are cached too, for their shorter max-age, so unknown names can't force a render on every request
+  if (response.ok) ctx.waitUntil(cache.put(cacheKey, response.clone()));
 
   return response;
 };
