@@ -29,7 +29,8 @@ const ChartContainerWrapper: FC<{
     config={Object.fromEntries(
       data.map((s) => [s.name, { label: s.name, color: s.color }]),
     )}
-    className="aspect-square max-h-[250px] w-full"
+    // A fixed height, since Safari ignores max-height on an aspect-ratio box and the pie overflows
+    className="aspect-auto h-[250px] w-full"
   >
     {children}
   </ChartContainer>
@@ -606,54 +607,76 @@ const SponsorPie = ({
   title: string;
   unit: string;
   data: { name: string; color: string; value: number }[];
-}) => (
-  <PanelSection title={title}>
-    <ChartContainerWrapper data={data}>
-      <PieChart>
-        <Pie
-          data={data}
-          dataKey="value"
-          nameKey="name"
-          isAnimationActive
-          animationDuration={500}
-          stroke="hsl(var(--card))"
-          strokeWidth={2}
-          label={({ name }) => name}
-        >
-          {data.map((entry) => (
-            <Cell key={entry.name} fill={entry.color} />
-          ))}
-        </Pie>
+}) => {
+  const total = data.reduce((sum, entry) => sum + entry.value, 0);
 
-        <ChartTooltip
-          content={({ payload }) => {
-            const item = payload?.[0];
+  return (
+    <PanelSection title={title}>
+      <ChartContainerWrapper data={data}>
+        <PieChart>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            outerRadius="95%"
+            isAnimationActive
+            animationDuration={500}
+            stroke="hsl(var(--card))"
+            strokeWidth={2}
+          >
+            {data.map((entry) => (
+              <Cell key={entry.name} fill={entry.color} />
+            ))}
+          </Pie>
 
-            if (!item) return null;
+          <ChartTooltip
+            content={({ payload }) => {
+              const item = payload?.[0];
 
-            return (
-              <div className="flex flex-col gap-1 border bg-popover p-2 text-left text-sm shadow-lg">
-                <div className="inline-flex items-center gap-2">
-                  <SponsorImage
-                    sponsor={item.name as string}
-                    useIcon
-                    size={20}
-                  />
+              if (!item) return null;
 
-                  <span className="font-bold">{item.name}</span>
+              return (
+                <div className="flex flex-col gap-1 border bg-popover p-2 text-left text-sm shadow-lg">
+                  <div className="inline-flex items-center gap-2">
+                    <SponsorImage
+                      sponsor={item.name as string}
+                      useIcon
+                      size={20}
+                    />
+
+                    <span className="font-bold">{item.name}</span>
+                  </div>
+
+                  <span>
+                    {(item.value as number).toLocaleString("en")} {unit}
+                  </span>
                 </div>
+              );
+            }}
+          />
+        </PieChart>
+      </ChartContainerWrapper>
 
-                <span>
-                  {(item.value as number).toLocaleString("en")} {unit}
-                </span>
-              </div>
-            );
-          }}
-        />
-      </PieChart>
-    </ChartContainerWrapper>
-  </PanelSection>
-);
+      {/* A legend instead of outside labels, which get cut off on narrow screens */}
+      <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2">
+        {data.map((entry) => (
+          <li key={entry.name} className="flex items-center gap-2 text-sm">
+            <span
+              className="size-2.5 shrink-0"
+              style={{ backgroundColor: entry.color }}
+            />
+
+            <span className="font-bold uppercase">{entry.name}</span>
+
+            <span className="tabular-nums text-muted-foreground">
+              {total > 0 ? Math.round((entry.value / total) * 100) : 0}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </PanelSection>
+  );
+};
 
 const MoversList = ({
   title,
