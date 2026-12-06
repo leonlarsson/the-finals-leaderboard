@@ -13,16 +13,21 @@ import {
 } from "@/utils/leaderboards";
 import { byRecency } from "@/utils/playerApi";
 import {
+  allSeasons,
   cardFieldLabels,
   clubCardFields,
+  clubCardFieldsWithData,
   defaultClubCardFields,
   defaultPlayerCardFields,
   parseCardFields,
   parseCardLeaderboard,
   pickCardLeaderboard,
+  playerAllSeasonsFieldsWithData,
   playerCardFields,
   playerCardFieldsWithData,
+  seasonsSummary,
   setCardSearchParams,
+  type TCardBoard,
 } from "@/utils/shareCard";
 
 type TShareCardButtonProps = {
@@ -89,7 +94,7 @@ export const ShareCardButton = ({
   const [copied, setCopied] = useState<
     "link" | "image" | "link-failed" | "image-failed"
   >();
-  const [lb, setLb] = useState<LeaderboardId>();
+  const [card, setCard] = useState<TCardBoard>();
   const [fields, setFields] = useState<string[]>([]);
   const [loadedSrc, setLoadedSrc] = useState<string>();
   const [failedSrc, setFailedSrc] = useState<string>();
@@ -111,24 +116,48 @@ export const ShareCardButton = ({
     () => new Set(sortedEntries.map(webIdOf)),
     [sortedEntries],
   );
-  // A link without `card` means this season, so players who aren't on it start on their newest board and the link names it
-  const selectedEntry =
-    pickCardLeaderboard(sortedEntries, webIdOf, lb) ??
-    pickCardLeaderboard(sortedEntries, webIdOf) ??
+  const summary = useMemo(
+    () =>
+      seasonsSummary(sortedEntries, kind === "player" ? "rank" : "clubRank"),
+    [sortedEntries, kind],
+  );
+
+  const boardOf = (picked: TCardEntry | typeof allSeasons | undefined) =>
+    picked === allSeasons ? allSeasons : picked && webIdOf(picked);
+
+  // A `card` the player or club has no row for (an old link) falls back to the default card
+  const defaultPicked = pickCardLeaderboard(sortedEntries, webIdOf);
+  const picked =
+    pickCardLeaderboard(sortedEntries, webIdOf, card) ?? defaultPicked;
+  const selected = boardOf(picked);
+  const defaultCard = boardOf(defaultPicked);
+
+  // The board picker shows the default board while "All seasons" is selected
+  const pickerEntry =
+    sortedEntries.find((entry) => webIdOf(entry) === defaultLeaderboardId) ??
     sortedEntries[0];
-  const selectedLb = selectedEntry && webIdOf(selectedEntry);
+  const pickerBoard =
+    selected && selected !== allSeasons
+      ? selected
+      : pickerEntry && webIdOf(pickerEntry);
 
   // A board without the data (e.g. no league on sponsor boards) can't show that field
   const fieldsWithData: readonly string[] =
-    kind === "player" && selectedEntry
-      ? playerCardFieldsWithData(selectedEntry)
-      : allowed;
+    kind === "club"
+      ? selected
+        ? clubCardFieldsWithData(selected, summary)
+        : allowed
+      : picked === allSeasons
+        ? playerAllSeasonsFieldsWithData(summary, sortedEntries[0])
+        : picked
+          ? playerCardFieldsWithData(picked)
+          : allowed;
 
   // URLSearchParams escapes the commas in `show`, which works but reads badly in a shared link
   const cardQuery = (params: URLSearchParams) =>
     setCardSearchParams(params, {
-      lb: selectedLb,
-      defaultLb: defaultLeaderboardId,
+      lb: selected,
+      defaultLb: defaultCard,
       fields,
       allowed,
       defaults,
@@ -168,7 +197,7 @@ export const ShareCardButton = ({
     if (next) {
       const params = new URLSearchParams(window.location.search);
 
-      setLb(parseCardLeaderboard(params.get("card")));
+      setCard(parseCardLeaderboard(params.get("card")));
       setFields(parseCardFields(params.get("show"), allowed, defaults));
     }
 
@@ -203,7 +232,7 @@ export const ShareCardButton = ({
         : current.filter((value) => value !== field),
     );
 
-  if (!selectedLb) {
+  if (!selected) {
     return (
       <Button
         variant="band"
@@ -266,11 +295,30 @@ export const ShareCardButton = ({
         <div className="flex flex-col gap-2">
           <span className={sectionLabelClass}>Leaderboard</span>
 
-          <LeaderboardCombobox
-            currentLeaderboard={leaderboards[selectedLb]}
-            onSelect={setLb}
-            availableIds={availableIds}
-          />
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button
+              variant="outline"
+              aria-pressed={selected === allSeasons}
+              onClick={() => setCard(allSeasons)}
+              className={cn(
+                "h-10 max-sm:h-11",
+                selected === allSeasons
+                  ? "border-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              All seasons
+            </Button>
+
+            {pickerBoard && (
+              <LeaderboardCombobox
+                currentLeaderboard={leaderboards[pickerBoard]}
+                onSelect={setCard}
+                availableIds={availableIds}
+                inactive={selected === allSeasons}
+              />
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-2">

@@ -350,6 +350,15 @@ const rankStat = (label: string, rank: number): TStat => ({
   rank,
 });
 
+/** "Best rank · S9" on all-seasons cards, so it's clear which season the rank is from */
+const bestLabel = (label: string, season?: string) =>
+  season ? `${label} · ${season.replace(/^Season /, "S")}` : label;
+
+const seasonsStat = (seasons: number): TStat => ({
+  label: "Seasons",
+  value: String(seasons),
+});
+
 export const PlayerCardImage = ({
   card,
   leagueImage,
@@ -362,18 +371,32 @@ export const PlayerCardImage = ({
   const club = show("club") && card.clubTag;
   const platforms = show("platforms") && card.platforms.length > 0;
 
+  const isAllSeasons = card.seasons !== undefined;
   const stats: TStat[] = [];
 
   if (show("rank") && card.rank !== undefined) {
-    stats.push(rankStat("Rank", card.rank));
+    stats.push(
+      rankStat(
+        isAllSeasons ? bestLabel("Best rank", card.bestSeason) : "Rank",
+        card.rank,
+      ),
+    );
   }
 
   if (show("league") && card.league) {
-    stats.push({ label: "League", value: card.league, badge: leagueImage });
+    stats.push({
+      label: isAllSeasons ? "Peak league" : "League",
+      value: card.league,
+      badge: leagueImage,
+    });
   }
 
   if (show("score") && card.value) {
     stats.push({ label: card.value.label, value: card.value.amount });
+  }
+
+  if (show("seasons") && card.seasons !== undefined) {
+    stats.push(seasonsStat(card.seasons));
   }
 
   return (
@@ -458,10 +481,18 @@ export const ClubCardImage = ({ card }: { card: TClubCard }) => {
   const show = (field: TClubCard["fields"][number]) =>
     card.fields.includes(field);
 
+  const isAllSeasons = card.seasons !== undefined;
   const stats: TStat[] = [];
 
   if (show("rank") && card.rank !== undefined) {
-    stats.push(rankStat("Club rank", card.rank));
+    stats.push(
+      rankStat(
+        isAllSeasons
+          ? bestLabel("Best club rank", card.bestSeason)
+          : "Club rank",
+        card.rank,
+      ),
+    );
   }
 
   if (show("score") && card.value) {
@@ -470,9 +501,13 @@ export const ClubCardImage = ({ card }: { card: TClubCard }) => {
 
   if (show("members") && card.members !== undefined) {
     stats.push({
-      label: "Members in top 10K",
+      label: isAllSeasons ? "Members all-time" : "Members in top 10K",
       value: card.members.toLocaleString("en"),
     });
+  }
+
+  if (show("seasons") && card.seasons !== undefined) {
+    stats.push(seasonsStat(card.seasons));
   }
 
   return (

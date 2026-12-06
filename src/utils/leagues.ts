@@ -31,6 +31,9 @@ const STANDARD_LEAGUES = [
 
 const STANDARD_LEAGUES_WITH_RUBY = [...STANDARD_LEAGUES, "Ruby"];
 
+/** Every league from lowest to highest, to compare leagues across seasons */
+export const leagueRanking = STANDARD_LEAGUES_WITH_RUBY;
+
 export default {
   [leaderboards.closedBeta1.id]: CLOSED_BETA_ONE_LEAGUES,
   [leaderboards.closedBeta2.id]: STANDARD_LEAGUES,

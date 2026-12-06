@@ -8,6 +8,7 @@ import {
 } from "@/utils/leaderboards";
 import { byRecency, fetchPlayer, type PlayerApiEntry } from "@/utils/playerApi";
 import {
+  allSeasons,
   clubCardFields,
   defaultClubCardFields,
   defaultPlayerCardFields,
@@ -15,6 +16,7 @@ import {
   parseCardLeaderboard,
   pickCardLeaderboard,
   playerCardFields,
+  seasonsSummary,
   type TClubCardField,
   type TPlayerCardField,
 } from "@/utils/shareCard";
@@ -32,7 +34,7 @@ export type TPlayerCard = {
   officialClubName?: string;
   platforms: { label: string; name: string }[];
   fields: TPlayerCardField[];
-};
+} & TAllSeasonsCard;
 
 export type TClubCard = {
   tag: string;
@@ -42,6 +44,12 @@ export type TClubCard = {
   value?: { amount: string; label: string };
   members?: number;
   fields: TClubCardField[];
+} & TAllSeasonsCard;
+
+/** Set only on all-seasons cards, where `rank` is the best ranked finish and `league` the peak league */
+type TAllSeasonsCard = {
+  bestSeason?: string;
+  seasons?: number;
 };
 
 const boardName = (webId: string) =>
@@ -96,12 +104,17 @@ export const getPlayerCard = async (
   if (!player) return null;
 
   const entries = [...player.leaderboards].sort(byRecency);
-  const entry = pickCardLeaderboard(
+  const picked = pickCardLeaderboard(
     entries,
     (item) => apiIdToWebId(item.leaderboardId),
     parseCardLeaderboard(params.get("card")),
   );
-  if (!entry) return null;
+  if (!picked) return null;
+
+  // The all-seasons card takes the club and platform names from the newest row
+  const summary =
+    picked === allSeasons ? seasonsSummary(entries, "rank") : undefined;
+  const entry = picked === allSeasons ? entries[0] : picked;
 
   const fields = parseCardFields(
     params.get("show"),
@@ -127,10 +140,18 @@ export const getPlayerCard = async (
   return {
     name: player.displayName || player.name,
     discriminator: player.discriminator ?? undefined,
-    board: boardName(apiIdToWebId(entry.leaderboardId)),
-    rank: typeof entry.rank === "number" ? entry.rank : undefined,
-    league: text(entry.league),
-    value: playerValue(entry),
+    board: summary
+      ? "All seasons"
+      : boardName(apiIdToWebId(entry.leaderboardId)),
+    rank: summary
+      ? summary.best?.rank
+      : typeof entry.rank === "number"
+        ? entry.rank
+        : undefined,
+    league: summary ? summary.peakLeague : text(entry.league),
+    value: summary ? undefined : playerValue(entry),
+    bestSeason: summary?.best?.season,
+    seasons: summary?.seasons,
     clubTag,
     officialClubName:
       officialClubName?.toLowerCase() === clubTag?.toLowerCase()
@@ -186,7 +207,8 @@ export const getClubCard = async (
   params: URLSearchParams,
   signal: AbortSignal,
 ): Promise<TClubCard | null> => {
-  const club = await fetchClub(clubTag, { signal });
+  // Members are only needed for the all-seasons card, but which card it is depends on the club's boards
+  const club = await fetchClub(clubTag, { signal, withMembers: true });
   if (!club) return null;
 
   const entries = [...club.leaderboards].sort(byRecency);
@@ -198,6 +220,9 @@ export const getClubCard = async (
     parseCardLeaderboard(params.get("card")),
   );
   if (!entry) return null;
+
+  const summary =
+    entry === allSeasons ? seasonsSummary(entries, "clubRank") : undefined;
 
   // Ranked rows carry the official name, so look on the latest ranked board the club is on
   const nameBoard = entries.find((item) => isRankedSeason(webIdOf(item)));
@@ -213,10 +238,20 @@ export const getClubCard = async (
       officialName?.toLowerCase() === club.clubTag.toLowerCase()
         ? undefined
         : officialName,
-    board: boardName(webIdOf(entry)),
-    rank: entry.clubRank,
-    value: clubValue(webIdOf(entry), entry.totalValue),
-    members: entry.memberCount,
+    ...(entry === allSeasons
+      ? {
+          board: "All seasons",
+          rank: summary?.best?.rank,
+          bestSeason: summary?.best?.season,
+          seasons: summary?.seasons,
+          members: club.members.length,
+        }
+      : {
+          board: boardName(webIdOf(entry)),
+          rank: entry.clubRank,
+          value: clubValue(webIdOf(entry), entry.totalValue),
+          members: entry.memberCount,
+        }),
     fields: parseCardFields(
       params.get("show"),
       clubCardFields,
