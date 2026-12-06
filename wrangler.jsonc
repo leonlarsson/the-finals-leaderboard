@@ -15,5 +15,9 @@
     "run_worker_first": ["/players/*", "/clubs/*", "/og/*"]
   },
 
-  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }]
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+
+  "observability": {
+    "enabled": true
+  }
 }
