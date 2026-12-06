@@ -55,11 +55,6 @@ type TAllSeasonsCard = {
 const boardName = (webId: string) =>
   leaderboards[webId as LeaderboardId]?.name ?? webId;
 
-const isRankedSeason = (webId: string) =>
-  (
-    leaderboards[webId as LeaderboardId]?.features as string[] | undefined
-  )?.includes("rankedSeason") ?? false;
-
 const format = (value: number) => value.toLocaleString("en");
 
 const playerValue = (entry: PlayerApiEntry) => {
@@ -224,8 +219,8 @@ export const getClubCard = async (
   const summary =
     entry === allSeasons ? seasonsSummary(entries, "clubRank") : undefined;
 
-  // Ranked rows carry the official name, so look on the latest ranked board the club is on
-  const nameBoard = entries.find((item) => isRankedSeason(webIdOf(item)));
+  // Every board's rows carry the official name, so the newest one will do, as on the club page
+  const nameBoard = entries[0];
   const officialName = nameBoard
     ? await fetchOfficialName(webIdOf(nameBoard), club.clubTag, signal).catch(
         () => undefined,
