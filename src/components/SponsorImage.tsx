@@ -154,7 +154,9 @@ export const SponsorImage = ({
       // Icons are square, wordmarks are 641x238
       height={useIcon ? size : Math.round((size * 238) / 641)}
       alt={`${sponsor} sponsor`}
-      src={`/images/sponsors/sponsor-${sponsor.toLowerCase().replace(" ", "_")}${useIcon ? "-icon" : ""}.png`}
+      loading="lazy"
+      decoding="async"
+      src={`/images/sponsors/sponsor-${sponsor.toLowerCase().replace(" ", "_")}${useIcon ? "-icon" : ""}.webp`}
     />
   );
 };

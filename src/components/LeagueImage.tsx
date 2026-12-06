@@ -12,7 +12,9 @@ export default ({ league, size = 60 }: LeagueImageProps) => {
       width={size}
       height={size}
       alt={`${league} league`}
-      src={`/images/leagues/${league.toLowerCase().replace(" ", "-")}.png`}
+      loading="lazy"
+      decoding="async"
+      src={`/images/leagues/${league.toLowerCase().replace(" ", "-")}.webp`}
     />
   );
 };

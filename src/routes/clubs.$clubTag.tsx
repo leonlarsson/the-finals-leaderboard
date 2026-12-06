@@ -8,7 +8,7 @@ import {
   StarIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { ClubPageSkeleton } from "@/components/club/ClubPageSkeleton";
 import { ClubPlayerRanksTab } from "@/components/club/ClubPlayerRanksTab";
 import { ClubRankTab } from "@/components/club/ClubRankTab";
@@ -45,17 +45,19 @@ import {
 
 // Invalid values (e.g. removed leaderboards) fall back to the defaults instead of erroring
 const searchParamsSchema = z.object({
-  tab: z.enum(clubTabs).optional().catch(undefined),
-  view: z.enum(playerRanksViews).optional().catch(undefined),
-  lb: z
-    .enum(
-      Object.values(leaderboards).map((x) => x.id) as [
-        LeaderboardId,
-        ...LeaderboardId[],
-      ],
-    )
-    .optional()
-    .catch(undefined),
+  tab: z.catch(z.optional(z.enum(clubTabs)), undefined),
+  view: z.catch(z.optional(z.enum(playerRanksViews)), undefined),
+  lb: z.catch(
+    z.optional(
+      z.enum(
+        Object.values(leaderboards).map((x) => x.id) as [
+          LeaderboardId,
+          ...LeaderboardId[],
+        ],
+      ),
+    ),
+    undefined,
+  ),
 });
 
 export const Route = createFileRoute("/clubs/$clubTag")({

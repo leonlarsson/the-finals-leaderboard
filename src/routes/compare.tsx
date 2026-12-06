@@ -8,7 +8,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { AutocompleteInput } from "@/components/AutocompleteInput";
 import LeagueImage from "@/components/LeagueImage";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -40,9 +40,9 @@ import {
 } from "@/utils/playerApi";
 
 const searchSchema = z.object({
-  players: z.string().array().optional(),
-  clubs: z.string().array().optional(),
-  mode: z.enum(CompareMode).optional(),
+  players: z.optional(z.array(z.string())),
+  clubs: z.optional(z.array(z.string())),
+  mode: z.optional(z.enum(CompareMode)),
 });
 
 export const Route = createFileRoute("/compare")({

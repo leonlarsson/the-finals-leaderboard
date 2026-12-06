@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
@@ -8,8 +8,8 @@ import {
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
-import { z } from "zod";
+import { lazy, Suspense, useEffect, useMemo } from "react";
+import { z } from "zod/mini";
 import { FavoriteStarButton } from "@/components/FavoriteStarButton";
 import {
   CrossplayIcon,
@@ -21,8 +21,6 @@ import { LeaderboardCombobox } from "@/components/LeaderboardCombobox";
 import BasicLink from "@/components/Link";
 import { ShowBand } from "@/components/PageWrapper";
 import { Podium } from "@/components/Podium";
-import { ClubsStatsPanel } from "@/components/panels/ClubsStatsPanel";
-import { LeaderboardStatsPanel } from "@/components/panels/LeaderboardStatsPanel";
 import { ResponsivePopover } from "@/components/ResponsivePopover";
 import { LeaderboardDataTable } from "@/components/tables/LeaderboardDataTable";
 import { getLeaderboardTableColumns } from "@/components/tables/LeaderboardDataTableColumns";
@@ -37,6 +35,7 @@ import {
 import { useClubFavorites } from "@/hooks/useClubFavorites";
 import { useFavorites } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
+import { queryClient } from "@/queryClient";
 import { LeaderboardFeature, panels, platforms } from "@/types";
 import { fetchData } from "@/utils/fetchData";
 import {
@@ -49,21 +48,53 @@ import {
 } from "@/utils/leaderboards";
 import { HOUR, MINUTE } from "@/utils/time";
 
+const loadStatsPanel = () =>
+  import("@/components/panels/LeaderboardStatsPanel");
+const loadClubsPanel = () => import("@/components/panels/ClubsStatsPanel");
+
+// The stats panels bring in recharts, so they load separately from the table
+const LeaderboardStatsPanel = lazy(() =>
+  loadStatsPanel().then((module) => ({
+    default: module.LeaderboardStatsPanel,
+  })),
+);
+const ClubsStatsPanel = lazy(() =>
+  loadClubsPanel().then((module) => ({ default: module.ClubsStatsPanel })),
+);
+
 const searchParamsSchema = z.object({
-  lb: z
-    .enum(Object.values(leaderboards).map((x) => x.id) as [string, ...string[]])
-    .optional(),
-  panel: z.enum(Object.values(panels) as [string, ...string[]]).optional(),
-  platform: z
-    .enum(Object.values(platforms) as [string, ...string[]])
-    .optional(),
-  name: z.string().optional(),
-  clubTag: z.string().optional(),
-  leagues: z.string().array().optional(),
+  lb: z.optional(
+    z.enum(
+      Object.values(leaderboards).map((x) => x.id) as [string, ...string[]],
+    ),
+  ),
+  panel: z.optional(z.enum(Object.values(panels) as [string, ...string[]])),
+  platform: z.optional(
+    z.enum(Object.values(platforms) as [string, ...string[]]),
+  ),
+  name: z.optional(z.string()),
+  clubTag: z.optional(z.string()),
+  leagues: z.optional(z.array(z.string())),
+});
+
+const resolveLeaderboard = (lb?: string, platform?: string) => ({
+  lb: (lb && lb in leaderboards ? lb : defaultLeaderboardId) as LeaderboardId,
+  platform: platform ?? platforms.CROSSPLAY,
+});
+
+const leaderboardQuery = (lb: LeaderboardId, platform: string) => ({
+  queryKey: ["leaderboard", lb, platform],
+  queryFn: () => fetchData(lb, platform),
+  staleTime: Infinity,
 });
 
 export const Route = createFileRoute("/")({
   validateSearch: (search) => searchParamsSchema.parse(search),
+  loaderDeps: ({ search }) => resolveLeaderboard(search.lb, search.platform),
+  // Not awaited: starts the request while the page's code is still loading
+  loader: ({ deps }) => {
+    queryClient.prefetchQuery(leaderboardQuery(deps.lb, deps.platform));
+  },
   component: RouteComponent,
 });
 
@@ -76,18 +107,14 @@ function RouteComponent() {
     leagues: leaguesParam,
   } = Route.useSearch({
     select: ({ lb, panel, platform, name, leagues }) => ({
-      lb: (lb && lb in leaderboards
-        ? lb
-        : defaultLeaderboardId) as LeaderboardId,
+      ...resolveLeaderboard(lb, platform),
       panel: panel ?? panels.LEADERBOARD,
-      platform: platform ?? platforms.CROSSPLAY,
       name,
       leagues,
     }),
   });
 
   const navigate = Route.useNavigate();
-  const queryClient = useQueryClient();
   const { favorites, toggleFavorite } = useFavorites();
   const { clubFavorites, toggleClubFavorite } = useClubFavorites();
 
@@ -108,11 +135,7 @@ function RouteComponent() {
   // This will cache all combinations of leaderboard version and platform infinitely
   // Or until the page is refreshed or the cache is invalidated (refresh button is pressed)
   const { isLoading, data, isError, error, dataUpdatedAt, isRefetching } =
-    useQuery({
-      queryKey: ["leaderboard", lbParam, platformParam],
-      queryFn: () => fetchData(lbParam, platformParam),
-      staleTime: Infinity, // Cache the data until the page is refreshed
-    });
+    useQuery(leaderboardQuery(lbParam, platformParam));
 
   // Prefetch data for the other leaderboard version and platform
   // User when hovering over the tabs
@@ -124,16 +147,9 @@ function RouteComponent() {
     leaderboardId?: LeaderboardId;
     platform?: string;
   }) => {
-    queryClient.prefetchQuery({
-      queryKey: [
-        "leaderboard",
-        leaderboardId ?? lbParam,
-        platform ?? platformParam,
-      ],
-      queryFn: () =>
-        fetchData(leaderboardId ?? lbParam, platform ?? platformParam),
-      staleTime: Infinity,
-    });
+    queryClient.prefetchQuery(
+      leaderboardQuery(leaderboardId ?? lbParam, platform ?? platformParam),
+    );
   };
 
   // On initial render, prefetch data for select leaderboards
@@ -141,6 +157,16 @@ function RouteComponent() {
     leaderboardIdsToPrefetch.forEach((leaderboardId) =>
       prefetchData({ leaderboardId }),
     );
+  }, []);
+
+  // Fetch the panel code once the page has settled, so switching panels doesn't wait on it
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      loadStatsPanel();
+      loadClubsPanel();
+    }, 3000);
+
+    return () => clearTimeout(timeout);
   }, []);
 
   // Performs cleanup of search params based on the new leaderboard
@@ -530,23 +556,25 @@ function RouteComponent() {
           />
         )}
 
-        {!isError && panelParam === panels.STATS && (
-          <LeaderboardStatsPanel
-            leaderboardVersion={lbParam}
-            platform={platformParam}
-            users={data ?? []}
-          />
-        )}
+        <Suspense>
+          {!isError && panelParam === panels.STATS && (
+            <LeaderboardStatsPanel
+              leaderboardVersion={lbParam}
+              platform={platformParam}
+              users={data ?? []}
+            />
+          )}
 
-        {!isError && panelParam === panels.CLUBS && (
-          <ClubsStatsPanel
-            leaderboardVersion={lbParam}
-            platform={platformParam}
-            users={data ?? []}
-            isLoading={isLoading}
-            isRefetching={isRefetching}
-          />
-        )}
+          {!isError && panelParam === panels.CLUBS && (
+            <ClubsStatsPanel
+              leaderboardVersion={lbParam}
+              platform={platformParam}
+              users={data ?? []}
+              isLoading={isLoading}
+              isRefetching={isRefetching}
+            />
+          )}
+        </Suspense>
       </div>
     </>
   );
