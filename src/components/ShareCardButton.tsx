@@ -153,6 +153,11 @@ export const ShareCardButton = ({
           ? playerCardFieldsWithData(picked)
           : allowed;
 
+  // Only all-seasons cards count seasons, so one board doesn't need the checkbox
+  const visibleFields = allowed.filter(
+    (field) => field !== "seasons" || selected === allSeasons,
+  );
+
   // URLSearchParams escapes the commas in `show`, which works but reads badly in a shared link
   const cardQuery = (params: URLSearchParams) =>
     setCardSearchParams(params, {
@@ -326,7 +331,7 @@ export const ShareCardButton = ({
           <span className={sectionLabelClass}>Show on card</span>
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-            {allowed.map((field) => {
+            {visibleFields.map((field) => {
               const hasData = fieldsWithData.includes(field);
 
               return (
