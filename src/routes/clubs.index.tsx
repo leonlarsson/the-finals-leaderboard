@@ -15,7 +15,6 @@ import { shortLeaderboardName } from "@/components/SeasonAppearances";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useClubFavorites } from "@/hooks/useClubFavorites";
-import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { type ClubApiClub, searchClubs } from "@/utils/clubApi";
 import {
   defaultLeaderboardId,
@@ -85,7 +84,6 @@ function RouteComponent() {
   const { q, lbs: lbsParam, all, exactMatch } = Route.useSearch();
   const navigate = useNavigate();
   const { isClubFavorite, toggleClubFavorite } = useClubFavorites();
-  const { officialClubNames } = useCurrentStandings();
 
   const isAllSelected = Boolean(all);
   const isDefault = !lbsParam && !all;
@@ -343,9 +341,6 @@ function RouteComponent() {
             <ClubResultCard
               key={club.clubTag.toLowerCase()}
               club={club}
-              officialClubName={officialClubNames.get(
-                club.clubTag.toLowerCase(),
-              )}
               isFavorited={isClubFavorite(club.clubTag)}
               onToggleFavorite={() => toggleClubFavorite(club.clubTag)}
             />

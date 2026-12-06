@@ -1,10 +1,10 @@
 import { clubMetric } from "@/components/club/clubValue";
 import { type ClubApiLeaderboardEntry, fetchClub } from "@/utils/clubApi";
+import { officialNameToShow } from "@/utils/clubBadge";
 import {
   apiIdToWebId,
   type LeaderboardId,
   leaderboards,
-  webIdToApiId,
 } from "@/utils/leaderboards";
 import { byRecency, fetchPlayer, type PlayerApiEntry } from "@/utils/playerApi";
 import {
@@ -20,8 +20,6 @@ import {
   type TClubCardField,
   type TPlayerCardField,
 } from "@/utils/shareCard";
-
-const API_BASE = "https://api.the-finals-leaderboard.com";
 
 export type TPlayerCard = {
   name: string;
@@ -153,10 +151,9 @@ export const getPlayerCard = async (
     seasons: summary?.seasons,
     clubTag,
     officialClub: !!officialClubName,
-    officialClubName:
-      officialClubName?.toLowerCase() === clubTag?.toLowerCase()
-        ? undefined
-        : officialClubName,
+    officialClubName: clubTag
+      ? officialNameToShow(clubTag, officialClubName)
+      : undefined,
     platforms,
     fields,
   };
@@ -177,29 +174,6 @@ const clubValue = (webId: string, total: number) => {
     amount: metric === "cashouts" ? `$${amount}` : amount,
     label: metric ? clubMetricLabels[metric] : "Total",
   };
-};
-
-// Official esports orgs have their name on the leaderboard rows, not in the club data
-const fetchOfficialName = async (
-  webId: string,
-  clubTag: string,
-  signal: AbortSignal,
-) => {
-  const params = new URLSearchParams({ clubTag, exactClubTag: "true" });
-  const res = await fetch(
-    `${API_BASE}/v1/leaderboard/${webIdToApiId(webId)}/crossplay?${params}`,
-    { signal },
-  );
-  if (!res.ok) return undefined;
-
-  const data = (await res.json()) as {
-    data: { clubTag?: string; officialClubName?: string }[];
-  };
-  const tag = clubTag.toLowerCase();
-
-  return data.data.find(
-    (row) => row.clubTag?.toLowerCase() === tag && row.officialClubName,
-  )?.officialClubName;
 };
 
 export const getClubCard = async (
@@ -224,21 +198,10 @@ export const getClubCard = async (
   const summary =
     entry === allSeasons ? seasonsSummary(entries, "clubRank") : undefined;
 
-  // Every board's rows carry the official name, so the newest one will do, as on the club page
-  const nameBoard = entries[0];
-  const officialName = nameBoard
-    ? await fetchOfficialName(webIdOf(nameBoard), club.clubTag, signal).catch(
-        () => undefined,
-      )
-    : undefined;
-
   return {
     tag: club.clubTag,
-    official: !!officialName,
-    officialName:
-      officialName?.toLowerCase() === club.clubTag.toLowerCase()
-        ? undefined
-        : officialName,
+    official: !!club.officialClubName,
+    officialName: officialNameToShow(club.clubTag, club.officialClubName),
     ...(entry === allSeasons
       ? {
           board: "All seasons",
