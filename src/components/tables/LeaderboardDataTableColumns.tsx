@@ -4,7 +4,11 @@ import { ChevronDown, ChevronUp, ExternalLink, Minus } from "lucide-react";
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { BaseUser, BaseUserWithExtras } from "@/types";
-import { clubBadgeClass } from "@/utils/clubBadge";
+import {
+  clubBadgeClass,
+  clubLinkTitle,
+  officialNameToShow,
+} from "@/utils/clubBadge";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { PlayStationIcon, SteamIcon, XboxIcon } from "../icons";
 import LeagueImage from "../LeagueImage";
@@ -541,8 +545,10 @@ const namePopoverContent = (user: BaseUser) => {
               {user.clubTag}
             </span>
 
-            {user.officialClubName && (
-              <span className="truncate">{user.officialClubName}</span>
+            {officialNameToShow(user.clubTag, user.officialClubName) && (
+              <span className="truncate font-medium text-foreground/80">
+                {officialNameToShow(user.clubTag, user.officialClubName)}
+              </span>
             )}
           </span>
         )}
@@ -580,11 +586,7 @@ export const ClickableClubTag = ({
   return (
     <Link
       className={`${clubBadgeClass(!!officialClubName)} px-1.5 py-0.5 leading-none`}
-      title={
-        officialClubName
-          ? `${officialClubName} — view club page`
-          : "View club page"
-      }
+      title={clubLinkTitle(officialClubName)}
       to="/clubs/$clubTag"
       params={{ clubTag }}
     >

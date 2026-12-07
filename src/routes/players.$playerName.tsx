@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
+import { clubLinkTitle, officialNameToShow } from "@/utils/clubBadge";
 import {
   apiIdToWebId,
   defaultLeaderboardId,
@@ -211,28 +212,33 @@ function RouteComponent() {
       meta={
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           {baseUser?.clubTag && (
-            <Link
-              to="/clubs/$clubTag"
-              params={{ clubTag: baseUser.clubTag }}
-              title={
-                baseUser.officialClubName
-                  ? `${baseUser.officialClubName} — view club page`
-                  : "View club page"
-              }
-              className={cn(
-                "px-1.5 py-[3px] text-sm font-bold leading-none transition-colors",
-                baseUser.officialClubName
-                  ? "bg-pip text-ink hover:bg-pip/85"
-                  : "bg-ink text-white hover:bg-ink/80",
-              )}
-            >
-              [{baseUser.clubTag}]
-              {baseUser.officialClubName && (
-                <span className="ml-1.5 font-semibold">
-                  {baseUser.officialClubName}
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Link
+                to="/clubs/$clubTag"
+                params={{ clubTag: baseUser.clubTag }}
+                title={clubLinkTitle(baseUser.officialClubName)}
+                className={cn(
+                  "shrink-0 px-1.5 py-[3px] text-sm font-bold leading-none transition-colors",
+                  baseUser.officialClubName
+                    ? "bg-pip text-ink hover:bg-pip/85"
+                    : "bg-ink text-white hover:bg-ink/80",
+                )}
+              >
+                {baseUser.clubTag}
+              </Link>
+
+              {officialNameToShow(
+                baseUser.clubTag,
+                baseUser.officialClubName,
+              ) && (
+                <span className="truncate font-semibold text-white">
+                  {officialNameToShow(
+                    baseUser.clubTag,
+                    baseUser.officialClubName,
+                  )}
                 </span>
               )}
-            </Link>
+            </span>
           )}
 
           {baseUser?.steamName && (

@@ -2,7 +2,11 @@ import { Link } from "@tanstack/react-router";
 import LeagueImage from "@/components/LeagueImage";
 import { useCurrentStandings } from "@/hooks/useCurrentStandings";
 import { cn } from "@/lib/utils";
-import { clubBadgeClass } from "@/utils/clubBadge";
+import {
+  clubBadgeClass,
+  clubLinkTitle,
+  officialNameToShow,
+} from "@/utils/clubBadge";
 import { defaultLeaderboard } from "@/utils/leaderboards";
 
 const tileClass =
@@ -82,17 +86,25 @@ export const LadderPicks = ({ mode }: { mode: "players" | "clubs" }) => {
                     key={club.clubTag}
                     to="/clubs/$clubTag"
                     params={{ clubTag: club.clubTag }}
-                    title={officialClubName}
+                    title={clubLinkTitle(officialClubName)}
                     className={tileClass}
                   >
                     <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                      <span
-                        className={cn(
-                          clubBadgeClass(!!officialClubName),
-                          "max-w-full truncate px-1.5 py-0.5 text-sm font-bold leading-none",
+                      <span className="flex min-w-0 max-w-full items-center gap-1.5">
+                        <span
+                          className={cn(
+                            clubBadgeClass(!!officialClubName),
+                            "shrink-0 px-1.5 py-0.5 text-sm font-bold leading-none",
+                          )}
+                        >
+                          {club.clubTag}
+                        </span>
+
+                        {officialNameToShow(club.clubTag, officialClubName) && (
+                          <span className="truncate text-xs font-medium text-foreground/80">
+                            {officialNameToShow(club.clubTag, officialClubName)}
+                          </span>
                         )}
-                      >
-                        {club.clubTag}
                       </span>
 
                       <span className="text-xs leading-none text-muted-foreground">

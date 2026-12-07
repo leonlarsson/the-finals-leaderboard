@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
-import { clubBadgeClass } from "@/utils/clubBadge";
+import { clubBadgeClass, officialNameToShow } from "@/utils/clubBadge";
 
 /** Compact club standings for phones: rank, tag, member count and the combined stat in one row. */
 export const ClubsMobileList = ({
@@ -80,16 +80,24 @@ export const ClubsMobileList = ({
 
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
             {/* Stretched over the row so the whole row opens the club */}
-            <Link
-              to="/clubs/$clubTag"
-              params={{ clubTag: club.clubTag }}
-              className={cn(
-                clubBadgeClass(!!club.officialClubName),
-                "max-w-full truncate px-1.5 py-0.5 text-sm leading-none after:absolute after:inset-0 after:content-['']",
+            <span className="flex min-w-0 max-w-full items-center gap-1.5">
+              <Link
+                to="/clubs/$clubTag"
+                params={{ clubTag: club.clubTag }}
+                className={cn(
+                  clubBadgeClass(!!club.officialClubName),
+                  "shrink-0 px-1.5 py-0.5 text-sm leading-none after:absolute after:inset-0 after:content-['']",
+                )}
+              >
+                {club.clubTag}
+              </Link>
+
+              {officialNameToShow(club.clubTag, club.officialClubName) && (
+                <span className="truncate text-xs font-medium text-foreground/80">
+                  {officialNameToShow(club.clubTag, club.officialClubName)}
+                </span>
               )}
-            >
-              {club.clubTag}
-            </Link>
+            </span>
 
             <button
               className="relative z-10 -my-1 py-1 text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-2"

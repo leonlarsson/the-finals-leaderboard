@@ -111,6 +111,7 @@ function RouteComponent() {
         return {
           name,
           clubTag: firstUser?.clubTag,
+          officialClubName: firstUser?.officialClubName,
           steamName: firstUser?.steamName ?? "",
           psnName: firstUser?.psnName ?? "",
           xboxName: firstUser?.xboxName ?? "",

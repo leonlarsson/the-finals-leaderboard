@@ -5,6 +5,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Club, panels } from "@/types";
 import { fetchClub } from "@/utils/clubApi";
+import { officialNameToShow } from "@/utils/clubBadge";
 import { LeaderboardId, leaderboards } from "@/utils/leaderboards";
 import { DataTableColumnHeader } from "./DataTableColumnHeader";
 import { DataTableFeatures } from "./dataTableFeatures";
@@ -58,12 +59,27 @@ export const clubsDataTableColumns = (leaderboardId: LeaderboardId) => {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Club" />
       ),
-      cell: ({ getValue, row }) => (
-        <ClickableClubTag
-          clubTag={getValue()}
-          officialClubName={row.original.officialClubName}
-        />
-      ),
+      cell: ({ getValue, row }) => {
+        const officialName = officialNameToShow(
+          getValue(),
+          row.original.officialClubName,
+        );
+
+        return (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <ClickableClubTag
+              clubTag={getValue()}
+              officialClubName={row.original.officialClubName}
+            />
+
+            {officialName && (
+              <span className="truncate text-xs font-medium text-foreground/80">
+                {officialName}
+              </span>
+            )}
+          </span>
+        );
+      },
     }),
 
     // Members

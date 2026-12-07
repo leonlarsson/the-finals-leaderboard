@@ -9,7 +9,11 @@ import {
 import { cn } from "@/lib/utils";
 import { panels } from "@/types";
 import type { ClubApiClub } from "@/utils/clubApi";
-import { clubBadgeClass, officialNameToShow } from "@/utils/clubBadge";
+import {
+  clubBadgeClass,
+  clubLinkTitle,
+  officialNameToShow,
+} from "@/utils/clubBadge";
 import {
   apiIdToWebId,
   Leaderboard,
@@ -43,34 +47,34 @@ export const ClubResultCard = ({
       bestRank={club.bestRank}
       header={
         <>
-          <Link
-            to="/clubs/$clubTag"
-            params={{ clubTag: club.clubTag }}
-            title={club.officialClubName ?? undefined}
-            className="w-fit max-w-full"
-          >
-            <span
-              className={cn(
-                clubBadgeClass(!!club.officialClubName),
-                "block truncate px-2 py-1 text-lg font-[850] leading-none",
-              )}
+          <div className="flex min-w-0 max-w-full items-center gap-2">
+            <Link
+              to="/clubs/$clubTag"
+              params={{ clubTag: club.clubTag }}
+              title={clubLinkTitle(club.officialClubName)}
+              className="min-w-0 shrink-0"
             >
-              {club.clubTag}
-            </span>
-          </Link>
+              <span
+                className={cn(
+                  clubBadgeClass(!!club.officialClubName),
+                  "block truncate px-2 py-1 text-lg font-[850] leading-none",
+                )}
+              >
+                {club.clubTag}
+              </span>
+            </Link>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {officialName && (
-              <span className="font-medium text-foreground/80">
+              <span className="truncate text-sm font-semibold text-foreground/80">
                 {officialName}
               </span>
             )}
-
-            <span>
-              {club.members.length.toLocaleString("en")}{" "}
-              {club.members.length === 1 ? "member" : "members"} in the top 10K
-            </span>
           </div>
+
+          <span className="text-xs text-muted-foreground">
+            {club.members.length.toLocaleString("en")}{" "}
+            {club.members.length === 1 ? "member" : "members"} in the top 10K
+          </span>
         </>
       }
       actions={

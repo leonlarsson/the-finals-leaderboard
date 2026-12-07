@@ -16,3 +16,6 @@ export const officialNameToShow = (
   officialClubName && officialClubName.toLowerCase() !== clubTag.toLowerCase()
     ? officialClubName
     : undefined;
+
+export const clubLinkTitle = (officialClubName: string | null | undefined) =>
+  officialClubName ? `${officialClubName}, view club page` : "View club page";

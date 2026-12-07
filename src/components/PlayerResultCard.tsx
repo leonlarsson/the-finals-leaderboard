@@ -9,7 +9,11 @@ import {
 import { cn } from "@/lib/utils";
 import type { BaseUserWithExtras } from "@/types";
 import { panels } from "@/types";
-import { clubBadgeClass } from "@/utils/clubBadge";
+import {
+  clubBadgeClass,
+  clubLinkTitle,
+  officialNameToShow,
+} from "@/utils/clubBadge";
 import { Leaderboard, LeaderboardId } from "@/utils/leaderboards";
 
 export type PlayerAppearance = {
@@ -47,6 +51,10 @@ export const PlayerResultCard = ({
     player.psnName && `PSN ${player.psnName}`,
   ].filter(Boolean);
 
+  const officialName =
+    player.clubTag &&
+    officialNameToShow(player.clubTag, player.officialClubName);
+
   return (
     <ResultCardShell
       bestRank={player.bestRank}
@@ -77,26 +85,24 @@ export const PlayerResultCard = ({
           {(player.clubTag || platforms.length > 0) && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {player.clubTag && (
-                <Link
-                  to="/clubs/$clubTag"
-                  params={{ clubTag: player.clubTag }}
-                  title={
-                    player.officialClubName
-                      ? `${player.officialClubName}, view club page`
-                      : "View club page"
-                  }
-                  className={cn(
-                    clubBadgeClass(!!player.officialClubName),
-                    "px-1.5 py-[3px] text-xs font-bold leading-none",
-                  )}
-                >
-                  {player.clubTag}
-                </Link>
-              )}
+                <span className="flex items-center gap-1.5">
+                  <Link
+                    to="/clubs/$clubTag"
+                    params={{ clubTag: player.clubTag }}
+                    title={clubLinkTitle(player.officialClubName)}
+                    className={cn(
+                      clubBadgeClass(!!player.officialClubName),
+                      "px-1.5 py-[3px] text-xs font-bold leading-none",
+                    )}
+                  >
+                    {player.clubTag}
+                  </Link>
 
-              {player.officialClubName && (
-                <span className="font-medium text-foreground/80">
-                  {player.officialClubName}
+                  {officialName && (
+                    <span className="font-medium text-foreground/80">
+                      {officialName}
+                    </span>
+                  )}
                 </span>
               )}
 
